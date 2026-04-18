@@ -1,0 +1,24 @@
+[
+  {
+    "id": "cisco",
+    "orderIndex": 1,
+    "title": "Network Engineering",
+    "subtitle": "Concept-First — Toggle Cisco, Juniper, or Arista",
+    "description": "Build the Pantheon Technologies network from scratch — one router to a full enterprise. Every project teaches the concept first, then shows you how to implement it in Cisco IOS, Junos, or Arista EOS. Switch vendor syntax at any time without losing your place in the curriculum.",
+    "icon": "",
+    "color": "#0070AD",
+    "emulationSoftware": ["GNS3", "Packet Tracer"],
+    "requiredLevel": 1,
+    "moduleCount": 6,
+    "totalXP": 22000,
+    "vendorSwitching": true,
+    "supportedVendors": ["cisco", "juniper", "arista"],
+    "phase1Modules": [
+      "networking-foundations",
+      "lan-fundamentals",
+      "router-basics",
+      "wireless-fundamentals",
+      "virtual-switching"
+    ]
+  }
+]

@@ -1,0 +1,259 @@
+{
+  "id": "getting-started/emulation-software/gns3-setup",
+  "title": "GNS3 Setup",
+  "difficulty": "easy",
+  "xpReward": 100,
+  "track": "getting-started",
+  "topology": {
+    "startingState": "No lab environment exists. You have a Windows PC with VMware Workstation or VMware Player installed.",
+    "endingState": "GNS3 and the GNS3 VM are installed, linked, and verified. You can create GNS3 projects that run devices inside the VM.",
+    "diagramRef": null,
+    "devices": []
+  },
+  "emulationSoftware": "GNS3",
+  "scenario": "You've just accepted the network administrator role at Pantheon Technologies. The previous admin left no documentation and no lab environment — you need to build your own before you can safely test any changes to the live network. GNS3 is the industry-standard emulation platform you'll use throughout this course to simulate Pantheon's network before touching production.",
+  "objective": "Install GNS3 and the GNS3 VM, link them together in VMware, and confirm the environment is working by creating a test project.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Download GNS3.** Open a browser and go to [[c]]gns3.com/software/download[[/c]]. You will see two separate downloads on the page — the GNS3 application installer and the GNS3 VM. Download the **GNS3 Windows Installer** first (the file is named something like [[c]]GNS3-2.2.x-all-in-one.exe[[/c]]). Do not download the GNS3 VM yet — that is a separate task. You will need to create a free account on the site to access the download.",
+      "hint": "GNS3 and the GNS3 VM are two separate pieces of software. The Windows installer installs the GNS3 GUI and local tools. The VM is what actually runs your network devices. Many first-timers accidentally try to run only one of them.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Installer downloaded",
+        "description": "You have a file named GNS3-2.2.x-all-in-one.exe (or similar version) in your Downloads folder."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Install GNS3.** Run the installer you just downloaded. When the component selection screen appears, leave all components checked — this includes Wireshark (packet capture), Npcap/WinPCAP (raw packet access), and the GNS3 GUI itself. Accept the default install path. When the installer finishes, do not launch GNS3 yet.",
+      "hint": "If you uncheck Wireshark or Npcap, you will lose the ability to capture live traffic in your labs. Leave everything checked even if you already have Wireshark installed — the GNS3 installer includes a tested-compatible version.",
+      "validation": {
+        "type": "manual_check",
+        "value": "GNS3 installed",
+        "description": "GNS3 appears in your Start menu or desktop. Wireshark also appears as an installed application."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Download and import the GNS3 VM.** Go back to [[c]]gns3.com/software/download[[/c]] and download the **GNS3 VM** for VMware Workstation/Player. The file will be a [[c]].ova[[/c]] or [[c]].zip[[/c]] containing an OVA. Once downloaded, open VMware Workstation or Player and go to **File > Open** (Workstation) or **Player > File > Open** (Player). Browse to the OVA file and import it. Accept the default VM name (GNS3 VM) and storage location. The import takes 1-3 minutes.",
+      "hint": "Make sure you download the VMware version of the GNS3 VM, not the VirtualBox or Hyper-V version — they are listed separately on the download page. If VMware prompts about hardware compatibility during import, click Retry, not Cancel.",
+      "validation": {
+        "type": "manual_check",
+        "value": "GNS3 VM imported",
+        "description": "A VM named 'GNS3 VM' (or similar) appears in your VMware library and can be powered on."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Link the GNS3 VM to the GNS3 application.** Launch GNS3. On first launch, the Setup Wizard will open — if it does not, go to **Edit > Preferences > GNS3 VM**. In the wizard, select **Run appliances in a virtual machine** and choose your VMware GNS3 VM from the dropdown. Click **Next** through the wizard and then **Finish**. GNS3 will automatically start the VM. Watch the bottom status bar — it should show a green VM icon with the label **GNS3 VM** once the VM is fully booted (this takes about 30-60 seconds).",
+      "hint": "If the GNS3 VM does not appear in the dropdown, make sure VMware is installed and that you imported the OVA before opening GNS3. GNS3 scans for VMware VMs at startup — you may need to restart GNS3 after importing.",
+      "validation": {
+        "type": "manual_check",
+        "value": "VM linked and running",
+        "description": "The GNS3 status bar at the bottom of the window shows a green VM icon. The GNS3 VM panel (View > GNS3 VM) shows 'Running' status."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Verify the setup with a blank project.** In GNS3, go to **File > New blank project**. Name it [[c]]setup-test[[/c]] and click OK. In the appliance panel on the left, expand **End Devices** and drag a **Cloud** node onto the canvas. Then expand **Switches** and drag an **Ethernet switch** onto the canvas. Right-click each device and select **Start**. Both should show green status indicators. If you see any error dialogs at this step, the GNS3 VM connection has a problem — check that the VM is still running in VMware. When done, go to **File > Delete project** to clean up.",
+      "hint": "The Cloud and Ethernet Switch nodes are built-in lightweight devices that do not require any IOS images — they are the safest nodes to use for a connectivity test. If they fail to start, the issue is with the GNS3-to-VM link, not a missing image.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Test project runs cleanly",
+        "description": "Both the Cloud and Ethernet Switch nodes start without error dialogs and show green status indicators on the canvas."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "You've just accepted the network administrator role at Pantheon Technologies. The previous admin left no documentation and no lab environment — you need to build your own before you can safely test any changes to the live network. GNS3 is the industry-standard emulation platform you'll use to simulate Pantheon's Cisco-based infrastructure. In upcoming labs you'll run Cisco IOSv router images and IOSvL2 switch images inside this environment.",
+      "objective": "Install GNS3 and the GNS3 VM, link them together in VMware, and confirm the environment is working. This environment will host Cisco IOSv and IOSvL2 images in the next project.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Download GNS3.** Open a browser and go to [[c]]gns3.com/software/download[[/c]]. Download the **GNS3 Windows Installer** (e.g. [[c]]GNS3-2.2.x-all-in-one.exe[[/c]]). You will need a free gns3.com account. Note: the next project will cover adding Cisco IOSv images — for now you just need the GNS3 application itself.",
+          "hint": "GNS3 and the GNS3 VM are two separate downloads. The Windows installer is the application; the VM runs the actual Cisco device images. Download only the Windows installer in this step.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Installer downloaded",
+            "description": "You have a file named GNS3-2.2.x-all-in-one.exe (or similar version) in your Downloads folder."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Install GNS3.** Run the installer. At the component selection screen, leave all components checked — this includes Wireshark and Npcap, which you will need for packet capture when analyzing Cisco protocols like CDP and STP in later labs. Accept the default install path and finish the installation.",
+          "hint": "Leave all components checked even if Wireshark is already installed. The GNS3 bundled version is tested for compatibility with GNS3's capture features.",
+          "validation": {
+            "type": "manual_check",
+            "value": "GNS3 installed",
+            "description": "GNS3 and Wireshark both appear as installed applications."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Download and import the GNS3 VM.** Return to [[c]]gns3.com/software/download[[/c]] and download the **GNS3 VM** for VMware Workstation/Player. Import the OVA in VMware via **File > Open**. The GNS3 VM provides the Linux environment that runs Cisco QEMU-based images like IOSv and IOSvL2.",
+          "hint": "Download the VMware version specifically — VirtualBox and Hyper-V versions are listed separately. If VMware shows a hardware compatibility warning during import, click Retry.",
+          "validation": {
+            "type": "manual_check",
+            "value": "GNS3 VM imported",
+            "description": "A VM named 'GNS3 VM' appears in your VMware library."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Link the GNS3 VM to the GNS3 application.** Launch GNS3. In the Setup Wizard (or via **Edit > Preferences > GNS3 VM**), select **Run appliances in a virtual machine** and choose your VMware GNS3 VM. Finish the wizard. GNS3 will start the VM automatically. Wait for the green VM status indicator in the bottom bar before proceeding.",
+          "hint": "If the VM doesn't appear in the dropdown, restart GNS3 after confirming the OVA has been imported into VMware.",
+          "validation": {
+            "type": "manual_check",
+            "value": "VM linked and running",
+            "description": "The GNS3 status bar shows a green VM icon. The GNS3 VM panel shows 'Running'."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Verify the setup with a blank project.** Create a new blank project named [[c]]setup-test[[/c]]. Drag a **Cloud** node and an **Ethernet switch** from the appliance panels onto the canvas. Start both. Confirm no errors appear. These built-in nodes do not need Cisco IOS images — they verify the GNS3-to-VM connection works before you add images in the next project. Delete the project when done.",
+          "hint": "If the nodes fail to start, the GNS3 VM connection is the problem — not a missing Cisco image. Check the VM is still running in VMware.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Test project runs cleanly",
+            "description": "Both nodes start and show green status indicators with no error dialogs."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "You've just accepted the network administrator role at Pantheon Technologies. The previous admin left no documentation and no lab environment — you need to build your own before you can safely test changes to the live network. GNS3 will be your emulation platform for simulating Pantheon's Juniper infrastructure. In upcoming labs you'll run vJunos-evolved router images and virtual EX switch images inside this environment.",
+      "objective": "Install GNS3 and the GNS3 VM, link them together in VMware, and confirm the environment is working. This environment will host Juniper vJunos-evolved and virtual EX images in the next project.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Download GNS3.** Open a browser and go to [[c]]gns3.com/software/download[[/c]]. Download the **GNS3 Windows Installer** (e.g. [[c]]GNS3-2.2.x-all-in-one.exe[[/c]]). You will need a free gns3.com account. Note: the next project will cover adding Juniper vJunos-evolved images — for now you just need the GNS3 application itself.",
+          "hint": "GNS3 and the GNS3 VM are two separate downloads on the same page. Download only the Windows installer here.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Installer downloaded",
+            "description": "You have a GNS3 Windows installer file in your Downloads folder."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Install GNS3.** Run the installer. Leave all components checked at the component selection screen — this includes Wireshark and Npcap, which you will need for packet capture when analyzing Juniper protocols like LLDP and RSTP in later labs. Accept the default install path and complete the installation.",
+          "hint": "Leave all components checked even if Wireshark is already installed. The bundled version is tested for GNS3 compatibility.",
+          "validation": {
+            "type": "manual_check",
+            "value": "GNS3 installed",
+            "description": "GNS3 and Wireshark both appear as installed applications."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Download and import the GNS3 VM.** Return to [[c]]gns3.com/software/download[[/c]] and download the **GNS3 VM** for VMware Workstation/Player. Import the OVA via VMware **File > Open**. The GNS3 VM provides the Linux environment needed to run Juniper QEMU-based images like vJunos-evolved.",
+          "hint": "Make sure you download the VMware version — VirtualBox and Hyper-V builds are listed separately. Click Retry (not Cancel) if VMware shows a compatibility warning.",
+          "validation": {
+            "type": "manual_check",
+            "value": "GNS3 VM imported",
+            "description": "A VM named 'GNS3 VM' appears in your VMware library."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Link the GNS3 VM to the GNS3 application.** Launch GNS3. In the Setup Wizard (or via **Edit > Preferences > GNS3 VM**), select **Run appliances in a virtual machine** and choose your VMware GNS3 VM. Finish the wizard. GNS3 will start the VM automatically. Wait for the green VM status indicator before proceeding.",
+          "hint": "If the VM doesn't appear in the dropdown, restart GNS3 after confirming the OVA has been imported into VMware.",
+          "validation": {
+            "type": "manual_check",
+            "value": "VM linked and running",
+            "description": "The GNS3 status bar shows a green VM icon. The GNS3 VM panel shows 'Running'."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Verify the setup with a blank project.** Create a new blank project named [[c]]setup-test[[/c]]. Drag a **Cloud** node and an **Ethernet switch** onto the canvas. Start both. Confirm no errors appear. These built-in nodes do not require Juniper images and verify the GNS3-to-VM link works before you add vJunos images in the next project. Delete the project when done.",
+          "hint": "If nodes fail to start, the issue is the GNS3-VM connection, not a missing Juniper image. Verify the GNS3 VM is still running in VMware.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Test project runs cleanly",
+            "description": "Both nodes start and show green status indicators with no error dialogs."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "You've just accepted the network administrator role at Pantheon Technologies. The previous admin left no documentation and no lab environment — you need to build your own before you can safely test changes to the live network. GNS3 will be your emulation platform for simulating Pantheon's Arista infrastructure. In upcoming labs you'll run Arista vEOS-lab images for both routing and switching inside this environment.",
+      "objective": "Install GNS3 and the GNS3 VM, link them together in VMware, and confirm the environment is working. This environment will host Arista vEOS-lab images in the next project.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Download GNS3.** Open a browser and go to [[c]]gns3.com/software/download[[/c]]. Download the **GNS3 Windows Installer** (e.g. [[c]]GNS3-2.2.x-all-in-one.exe[[/c]]). You will need a free gns3.com account. Note: the next project will cover adding Arista vEOS-lab images — for now you just need the GNS3 application itself.",
+          "hint": "GNS3 and the GNS3 VM are two separate downloads on the same page. Download only the Windows installer here.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Installer downloaded",
+            "description": "You have a GNS3 Windows installer file in your Downloads folder."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Install GNS3.** Run the installer. Leave all components checked — Wireshark and Npcap are required for packet capture when analyzing Arista protocols like LLDP and MLAG in later labs. Accept the default install path and complete the installation.",
+          "hint": "Leave all components checked even if Wireshark is already installed.",
+          "validation": {
+            "type": "manual_check",
+            "value": "GNS3 installed",
+            "description": "GNS3 and Wireshark both appear as installed applications."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Download and import the GNS3 VM.** Return to [[c]]gns3.com/software/download[[/c]] and download the **GNS3 VM** for VMware Workstation/Player. Import the OVA via VMware **File > Open**. The GNS3 VM provides the Linux environment needed to run Arista vEOS-lab QEMU images.",
+          "hint": "Download the VMware version specifically — VirtualBox and Hyper-V builds are separate. Click Retry if VMware shows a hardware compatibility warning.",
+          "validation": {
+            "type": "manual_check",
+            "value": "GNS3 VM imported",
+            "description": "A VM named 'GNS3 VM' appears in your VMware library."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Link the GNS3 VM to the GNS3 application.** Launch GNS3. In the Setup Wizard (or via **Edit > Preferences > GNS3 VM**), select **Run appliances in a virtual machine** and choose your VMware GNS3 VM. Finish the wizard. Wait for the green VM status indicator in the bottom bar before proceeding.",
+          "hint": "If the VM doesn't appear in the dropdown, restart GNS3 after confirming the OVA is imported into VMware.",
+          "validation": {
+            "type": "manual_check",
+            "value": "VM linked and running",
+            "description": "The GNS3 status bar shows a green VM icon. The GNS3 VM panel shows 'Running'."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Verify the setup with a blank project.** Create a new blank project named [[c]]setup-test[[/c]]. Drag a **Cloud** node and an **Ethernet switch** onto the canvas. Start both. No errors should appear. These built-in nodes do not require Arista images and verify the GNS3-to-VM connection works. Delete the project when done.",
+          "hint": "If nodes fail to start, the issue is with the GNS3-VM link, not a missing Arista image. Check the GNS3 VM is still running in VMware.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Test project runs cleanly",
+            "description": "Both nodes start and show green status indicators with no error dialogs."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

@@ -1,0 +1,259 @@
+{
+  "id": "cisco/networking-foundations/network-models/tcpip-model",
+  "title": "The TCP/IP Model",
+  "difficulty": "easy",
+  "xpReward": 100,
+  "track": "cisco",
+  "topology": {
+    "startingState": "Pantheon Day 0 — R1 powered on in GNS3 with no configuration",
+    "endingState": "No configuration changes — conceptual understanding of TCP/IP layers and protocol behavior verified",
+    "diagramRef": null,
+    "devices": ["R1"]
+  },
+  "emulationSoftware": "Either",
+  "scenario": "Your manager at Pantheon Technologies has asked you to prepare for a meeting with the ISP to discuss the uplink configuration. The ISP engineer will use terms like 'Internet layer routing' and 'Transport layer ports.' The OSI model gave you the 7-layer framework — now you need to understand the TCP/IP model, the 4-layer model that describes how the actual internet works and how Pantheon's traffic will flow between internal VLANs and the outside world.",
+  "objective": "Learn the 4 TCP/IP model layers, map protocols to each layer, understand the difference between TCP and UDP, and capture real packet data using Wireshark inside GNS3.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Learn the 4 TCP/IP model layers and their relationship to OSI.** The TCP/IP model predates OSI and is the model the actual internet runs on. It collapses 7 OSI layers into 4:\n\n| TCP/IP Layer | OSI Equivalent | What lives here |\n|---|---|---|\n| Network Access (Link) | OSI L1 + L2 | Ethernet, Wi-Fi, ARP, MAC addresses, physical cables |\n| Internet | OSI L3 | IP (IPv4/IPv6), ICMP, routing protocols (OSPF, BGP) |\n| Transport | OSI L4 | TCP, UDP |\n| Application | OSI L5 + L6 + L7 | HTTP, HTTPS, DNS, SSH, DHCP, FTP, SNMP |\n\nKey differences from OSI:\n- TCP/IP was designed for the internet — it's practical, not theoretical\n- There is no separate Session or Presentation layer — those functions are handled within the Application layer\n- The Network Access layer combines Physical and Data Link into one layer\n\nIn your notes, draw arrows between the TCP/IP 4-layer model and the corresponding OSI layers. Confirm: which TCP/IP layer handles Pantheon's inter-VLAN routing? Which layer handles the SSH session you will use to manage R1?",
+      "hint": "Inter-VLAN routing happens at the Internet layer (IP addresses). SSH management access spans multiple layers: the session runs at the Application layer, TCP provides the Transport layer connection, and IP routes it at the Internet layer.",
+      "validation": {
+        "type": "manual_check",
+        "value": "TCP/IP vs OSI mapping drawn",
+        "description": "Notes show 4-layer TCP/IP model with OSI layer equivalents mapped, and answers to which layer handles inter-VLAN routing and SSH management."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Map key protocols to TCP/IP layers.** Complete this reference table in your notes — you will use these protocols throughout the entire Pantheon build:\n\n**Network Access layer:**\n| Protocol | Purpose |\n|---|---|\n| Ethernet | Frame delivery on local segment using MAC addresses |\n| ARP | Resolves IP address to MAC address |\n| Wi-Fi (802.11) | Wireless frame delivery |\n\n**Internet layer:**\n| Protocol | Purpose |\n|---|---|\n| IPv4 | Addressing and routing of packets |\n| IPv6 | Next-generation addressing and routing |\n| ICMP | Error messages and diagnostics (ping, traceroute) |\n| OSPF | Dynamic interior routing protocol (Pantheon will use this later) |\n| BGP | Exterior routing protocol (used between Pantheon and ISP) |\n\n**Transport layer:**\n| Protocol | Purpose |\n|---|---|\n| TCP | Reliable, ordered, connection-oriented delivery |\n| UDP | Fast, connectionless, best-effort delivery |\n\n**Application layer:**\n| Protocol | Port | Purpose |\n|---|---|---|\n| SSH | 22 | Encrypted remote device management |\n| Telnet | 23 | Unencrypted remote access (avoid) |\n| DNS | 53 | Name resolution |\n| DHCP | 67/68 | Automatic IP assignment |\n| HTTP | 80 | Web traffic |\n| HTTPS | 443 | Encrypted web traffic |\n| SNMP | 161 | Network monitoring (Pantheon monitoring module) |\n| Syslog | 514 | Log forwarding (Pantheon logging module) |\n\nFor Pantheon specifically: R1's management SSH runs on TCP port 22. DNS queries use UDP port 53. DHCP uses UDP ports 67 and 68.",
+      "hint": "BGP is listed at the Internet layer even though it uses a TCP connection to establish — BGP is a routing protocol that operates at L3 conceptually, even though it uses TCP port 179 as its transport. This is a common exam trap.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Protocol reference table complete",
+        "description": "Notes show all four TCP/IP layer tables with protocols, ports (where applicable), and one-line purpose for each. SSH port 22, DNS port 53, and HTTP port 80 are correctly listed."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Understand TCP vs UDP — and know which Pantheon services use each.** This is one of the most practically important distinctions in networking.\n\n**TCP (Transmission Control Protocol):**\n- Connection-oriented: must establish a session before sending data\n- Uses a 3-way handshake: **SYN → SYN-ACK → ACK**\n- Guarantees delivery: lost packets are retransmitted\n- Guarantees order: packets are reassembled in sequence\n- Has flow control and congestion control\n- Overhead: more bytes per segment, more round trips\n- Use when: data integrity matters (file transfer, web pages, SSH)\n\n**UDP (User Datagram Protocol):**\n- Connectionless: send data immediately, no handshake\n- No delivery guarantee: lost packets are gone\n- No ordering: application must handle reordering if needed\n- Low overhead: minimal header, no acknowledgments\n- Use when: speed matters more than reliability (DNS, DHCP, streaming, VoIP)\n\n**Pantheon service mapping:**\n| Service | Protocol | Why |\n|---|---|---|\n| SSH to R1/SW1 | TCP | You cannot lose a character of your config commands |\n| DNS queries from PCs | UDP | Fast lookups; app retries if no response |\n| DHCP address assignment | UDP | Broadcast-based, before a PC has an IP address |\n| SNMP monitoring | UDP | Polling; a missed poll is retried next cycle |\n| Syslog to Archivist | UDP | Log forwarding; occasional loss is acceptable |\n| NTP (time sync) | UDP | Periodic sync; a missed packet is retried |\n\nThe TCP 3-way handshake is worth memorizing: client sends **SYN** (synchronize), server responds **SYN-ACK** (synchronize-acknowledge), client responds **ACK** (acknowledge). After this, the session is established and data can flow. When you SSH into R1, this handshake happens before your first command prompt appears.",
+      "hint": "A common wrong answer: 'DNS uses TCP.' DNS queries use UDP port 53 by default. DNS zone transfers between servers use TCP port 53 because the payload is large enough that reliability matters. Knowing this distinction is important for firewall rules.",
+      "validation": {
+        "type": "manual_check",
+        "value": "TCP vs UDP comparison documented",
+        "description": "Notes show a comparison table of TCP vs UDP (at least 5 characteristics each) plus the Pantheon service mapping table with correct protocol assignments and reasoning."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Understand the IP header and the Internet layer.** The Internet (IP) layer is responsible for routing packets between networks. Understanding the IP header tells you what information a router uses to make forwarding decisions.\n\nKey IPv4 header fields and their purpose:\n\n| Field | Size | Purpose |\n|---|---|---|\n| Version | 4 bits | IPv4 = 4, IPv6 = 6 |\n| TTL (Time to Live) | 8 bits | Decremented by 1 at each router hop. When it hits 0, packet is discarded and ICMP 'Time Exceeded' is sent back. Prevents routing loops. |\n| Protocol | 8 bits | Identifies the Transport layer payload: 6 = TCP, 17 = UDP, 1 = ICMP |\n| Source IP | 32 bits | Where the packet came from |\n| Destination IP | 32 bits | Where the packet is going |\n| Checksum | 16 bits | Header error detection |\n\nPantheon-specific practice:\n1. When PC1 (192.168.10.10) sends an HTTP request to a public website, what is the Source IP in the IP header? What will it become after NAT on R1? (Answer: Source IP = 192.168.10.10 before NAT; 203.0.113.2 after NAT.)\n2. If TTL starts at 64 and the packet passes through 3 routers to reach its destination, what is the TTL in the final packet? (Answer: 61)\n3. A packet arrives at R1 with Protocol field = 6. What is the Transport layer protocol? (Answer: TCP)\n\nDocument your answers in your notes.",
+      "hint": "TTL is set by the sending OS (Linux typically starts at 64, Windows at 128, Cisco IOS at 255). Each router decrements it by 1. Traceroute works by sending packets with TTL=1, 2, 3, etc. — each router that drops the packet sends back an ICMP Time Exceeded, revealing the path.",
+      "validation": {
+        "type": "manual_check",
+        "value": "IP header fields documented",
+        "description": "Notes show IPv4 header fields table with purpose for each field, plus correct answers to the three Pantheon-specific practice questions."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Capture and analyze a packet in GNS3 using Wireshark.** GNS3 has built-in packet capture that launches Wireshark. This lets you observe TCP/IP layers on a real (emulated) link.\n\nStep 1 — Open your Pantheon GNS3 project and start R1. If you have PC1 and PC2 in the topology, start them too. If not, you can capture on R1's GigabitEthernet0/0 interface.\n\nStep 2 — In GNS3, right-click on the link between two devices and select **'Start capture'**. Wireshark will open automatically.\n\nStep 3 — Generate traffic. From R1 console, run:\n```\nping 203.0.113.1\n```\n(This will fail since ISP-Router isn't configured yet — but the ICMP packet is still generated and captured.)\n\nAlternatively, if you have PC1 connected, ping from PC1 to R1's interface IP.\n\nStep 4 — In the Wireshark capture, find the ICMP packet and expand it. Identify each TCP/IP layer:\n- **Frame** (at the bottom of Wireshark): Network Access layer — Ethernet header, MAC addresses\n- **Internet Protocol**: Internet layer — source/destination IP, TTL, protocol field\n- **Internet Control Message Protocol**: Application layer — ICMP type (8 = Echo Request, 0 = Echo Reply)\n\nStep 5 — Document what you observe. Note the source/destination MAC addresses, source/destination IP addresses, TTL value, and ICMP type code. If Wireshark is not installed, complete this task conceptually by diagramming what the capture *would* show for a ping from R1 to 203.0.113.1.\n\nWireshark is available for free at wireshark.org and is installed automatically with many GNS3 setups.",
+      "hint": "If GNS3 capture doesn't start Wireshark automatically, check that Wireshark is installed and configured in GNS3 preferences (Edit > Preferences > Packet capture). On Windows, the default Wireshark path is C:\\Program Files\\Wireshark\\Wireshark.exe.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Packet capture analyzed",
+        "description": "Notes show a captured ICMP packet (or drawn diagram) with Network Access layer (MAC addresses), Internet layer (IP addresses, TTL, protocol field), and Application layer (ICMP type) correctly identified and labeled."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "Your manager at Pantheon Technologies has asked you to prepare for a meeting with the ISP to discuss the uplink configuration. You need to understand the TCP/IP model — the framework the actual internet runs on — and know the Cisco IOS commands that let you observe each layer.",
+      "objective": "Learn the 4 TCP/IP model layers, map protocols to each layer, understand TCP vs UDP, study the IP header, and capture packets using Wireshark via GNS3 on a Cisco IOS device.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Learn the 4 TCP/IP model layers and their OSI equivalents.** The TCP/IP model collapses OSI's 7 layers into 4:\n\n| TCP/IP Layer | OSI Equivalent | What lives here |\n|---|---|---|\n| Network Access | OSI L1 + L2 | Ethernet, ARP, MAC addresses |\n| Internet | OSI L3 | IP, ICMP, OSPF, BGP |\n| Transport | OSI L4 | TCP, UDP |\n| Application | OSI L5-L7 | HTTP, DNS, SSH, DHCP, SNMP |\n\nCisco IOS commands that target each layer:\n- [[c]]show interfaces GigabitEthernet0/0[[/c]] — Network Access (L1 physical status, L2 MAC)\n- [[c]]show ip interface brief[[/c]] — Internet layer (L3 IP addresses and status)\n- [[c]]show tcp brief[[/c]] — Transport layer (active TCP sessions)\n- [[c]]show users[[/c]] — Application layer (active SSH/Telnet sessions)\n\nIn your notes, map each Cisco show command to its primary TCP/IP layer.",
+          "hint": "Inter-VLAN routing happens at the Internet layer (IP addresses). SSH management access spans multiple layers: Application (SSH protocol), Transport (TCP), and Internet (IP routing).",
+          "validation": {
+            "type": "manual_check",
+            "value": "TCP/IP vs OSI mapping drawn",
+            "description": "Notes show 4-layer TCP/IP model with OSI equivalents and at least 4 Cisco IOS show commands mapped to their primary TCP/IP layer."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Map key protocols to TCP/IP layers.** Complete this reference table in your notes:\n\n**Network Access:** Ethernet, ARP, 802.1Q (VLAN tagging)\n**Internet:** IPv4, IPv6, ICMP, OSPF, BGP, EIGRP\n**Transport:** TCP (port-based reliable), UDP (port-based unreliable)\n**Application:** SSH (22), Telnet (23), DNS (53), DHCP (67/68), HTTP (80), HTTPS (443), SNMP (161), Syslog (514)\n\nFor Pantheon specifically:\n- R1 SSH management: TCP port 22\n- DNS from PCs: UDP port 53\n- DHCP for PC address assignment: UDP ports 67/68\n- SNMP monitoring: UDP port 161\n- Syslog forwarding: UDP port 514\n\nOn R1, run [[c]]show tcp brief[[/c]] to see any active TCP connections. Run [[c]]show ip sockets[[/c]] to see all listening UDP and TCP sockets.",
+          "hint": "BGP uses TCP port 179 as its transport but is conceptually an Internet layer routing protocol. This is a common exam trap.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Protocol reference table complete",
+            "description": "Notes show all four TCP/IP layer tables with protocols, ports, and purpose. SSH/DNS/HTTP/HTTPS ports are correct."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Understand TCP vs UDP.** The 3-way handshake makes TCP reliable:\n\n```\nClient (PC1)          Server (R1)\n    |--- SYN --------->|\n    |<-- SYN-ACK ------|  \n    |--- ACK --------->|\n    |=== DATA FLOWS ===|\n```\n\n**TCP:** Connection-oriented, reliable, ordered, flow-controlled. Use for SSH, HTTP, file transfer.\n**UDP:** Connectionless, unreliable, fast. Use for DNS, DHCP, SNMP, Syslog, NTP.\n\nPantheon service mapping:\n| Service | Protocol | Port | Why |\n|---|---|---|---|\n| SSH to R1 | TCP | 22 | Cannot drop config commands |\n| DNS queries | UDP | 53 | Fast lookups, app retries |\n| DHCP | UDP | 67/68 | Broadcast before PC has IP |\n| SNMP polling | UDP | 161 | Retried next poll cycle |\n| Syslog | UDP | 514 | Loss acceptable |\n\nOn R1, run [[c]]show tcp brief[[/c]] to observe any active TCP sessions. The columns show local address:port, remote address:port, and connection state.",
+          "hint": "DNS zone transfers use TCP port 53 (large payload needs reliability), but standard DNS queries use UDP port 53. Knowing this matters for writing correct Cisco ACL rules on R1's uplink interface.",
+          "validation": {
+            "type": "manual_check",
+            "value": "TCP vs UDP comparison documented",
+            "description": "Notes show TCP 3-way handshake diagram, comparison table of TCP vs UDP, and Pantheon service mapping with correct protocol/port assignments."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Understand the IP header and observe routing behavior.** Key IPv4 header fields:\n\n| Field | Purpose |\n|---|---|\n| TTL | Decremented by 1 at each router hop. Prevents routing loops. |\n| Protocol | 6=TCP, 17=UDP, 1=ICMP |\n| Source/Destination IP | Addresses used for routing decisions |\n\nOn R1 in GNS3, run:\n```\ndebug ip packet\nping 203.0.113.1 repeat 3\nundebug all\n```\n\nThe debug output shows each IP packet R1 attempts to send, including the destination IP and the outgoing interface. This is the Internet layer routing decision in action.\n\nPantheon practice questions:\n1. PC1 (192.168.10.10) sends HTTP to a public website. What is the Source IP before and after NAT on R1? (Before: 192.168.10.10 / After: 203.0.113.2)\n2. A packet starts with TTL=64 and passes through 3 routers. What TTL arrives at the destination? (61)\n3. A packet arrives at R1 with Protocol=17. What is the Transport layer? (UDP)\n\nNote: [[c]]debug ip packet[[/c]] generates a lot of output on a busy router. Always run [[c]]undebug all[[/c]] immediately after capturing what you need.",
+          "hint": "`debug ip packet` can flood the console on a busy router and impact performance. In production, always use `debug ip packet access-list ACL-NAME` to limit output to specific traffic. In GNS3 with no live traffic, the output will be minimal.",
+          "validation": {
+            "type": "manual_check",
+            "value": "IP header fields documented",
+            "description": "Notes show IPv4 header fields table and correct answers to all three Pantheon practice questions."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Capture and analyze a packet using GNS3 + Wireshark.** GNS3 has built-in packet capture.\n\nStep 1 — In GNS3, right-click the link between R1 and SW1. Select **'Start capture'**. Wireshark opens.\n\nStep 2 — On R1 console, generate traffic:\n```\nping 203.0.113.1 repeat 5\n```\n\nStep 3 — Stop the capture. In Wireshark, find an ICMP Echo Request packet. Expand each layer:\n\n- **Ethernet II** (Network Access layer): Note source/dest MAC addresses\n- **Internet Protocol Version 4** (Internet layer): Note src/dst IP, TTL value, Protocol field (1 = ICMP)\n- **Internet Control Message Protocol** (Application layer): Note Type (8 = Echo Request or 0 = Echo Reply)\n\nStep 4 — Apply a Wireshark display filter to isolate ICMP:\n```\nicmp\n```\n\nStep 5 — Document in your notes: the source/destination MACs, source/destination IPs, TTL value, and ICMP type code of one Echo Request and one Echo Reply.\n\nIf Wireshark is not available, complete this task conceptually: draw what the Wireshark output would show for these fields on a ping from R1 (203.0.113.2) to ISP-Router (203.0.113.1).",
+          "hint": "If GNS3 doesn't launch Wireshark automatically, go to Edit > Preferences > Packet capture in GNS3 and set the path to your Wireshark executable (typically C:\\Program Files\\Wireshark\\Wireshark.exe on Windows).",
+          "validation": {
+            "type": "manual_check",
+            "value": "Packet capture analyzed",
+            "description": "Notes show ICMP packet fields from Wireshark (or drawn diagram): source/dest MAC, source/dest IP, TTL, and ICMP type code for both Echo Request and Echo Reply."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "Your manager at Pantheon Technologies has asked you to prepare for a meeting with the ISP. You need to understand the TCP/IP model and know the Junos operational mode commands that let you observe each layer in action.",
+      "objective": "Learn the 4 TCP/IP model layers, map protocols to each layer, understand TCP vs UDP, study the IP header, and capture packets using Wireshark via GNS3 on a Juniper vMX device.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Learn the 4 TCP/IP model layers and their OSI equivalents.** The TCP/IP model collapses OSI's 7 layers into 4:\n\n| TCP/IP Layer | OSI Equivalent | What lives here |\n|---|---|---|\n| Network Access | OSI L1 + L2 | Ethernet, ARP, MAC addresses |\n| Internet | OSI L3 | IP, ICMP, OSPF, BGP |\n| Transport | OSI L4 | TCP, UDP |\n| Application | OSI L5-L7 | HTTP, DNS, SSH, DHCP, SNMP |\n\nJunos commands that target each layer:\n- [[c]]show interfaces ge-0/0/0[[/c]] — Network Access (L1 physical, L2 MAC)\n- [[c]]show interfaces terse[[/c]] — Internet layer (L3 addresses summary)\n- [[c]]show route[[/c]] — Internet layer (routing table)\n- [[c]]show system connections[[/c]] — Transport layer (active TCP/UDP connections)\n\nIn your notes, map each Junos command to its primary TCP/IP layer.",
+          "hint": "Inter-VLAN routing happens at the Internet layer. SSH management spans Application (SSH), Transport (TCP), and Internet (IP) layers.",
+          "validation": {
+            "type": "manual_check",
+            "value": "TCP/IP vs OSI mapping drawn",
+            "description": "Notes show 4-layer TCP/IP model with OSI equivalents and at least 4 Junos commands mapped to their primary TCP/IP layer."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Map key protocols to TCP/IP layers.** Complete this reference table:\n\n**Network Access:** Ethernet, ARP, 802.1Q, LLDP\n**Internet:** IPv4, IPv6, ICMP, OSPF, IS-IS, BGP\n**Transport:** TCP (reliable), UDP (fast)\n**Application:** SSH (22), DNS (53), DHCP (67/68), HTTP (80), HTTPS (443), SNMP (161), Syslog (514), NTP (123)\n\nOn R1, run [[c]]show system connections[[/c]] to see active TCP and UDP connections from the Junos routing engine.",
+          "hint": "BGP uses TCP port 179 as transport but is conceptually an Internet layer routing protocol.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Protocol reference table complete",
+            "description": "Notes show all four TCP/IP layer tables with protocols and ports. SSH/DNS/HTTP/HTTPS ports are correct."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Understand TCP vs UDP.** TCP 3-way handshake:\n```\nClient               Server\n  |--- SYN --------->|\n  |<-- SYN-ACK ------|\n  |--- ACK --------->|\n  |=== DATA FLOWS ===|\n```\n\n**TCP:** Reliable, ordered, connection-oriented. SSH, HTTP.\n**UDP:** Fast, connectionless. DNS, DHCP, SNMP, Syslog, NTP.\n\nPantheon service mapping:\n| Service | Protocol | Port |\n|---|---|---|\n| SSH to R1 | TCP | 22 |\n| DNS queries | UDP | 53 |\n| DHCP | UDP | 67/68 |\n| SNMP | UDP | 161 |\n| Syslog | UDP | 514 |\n\nOn R1, run [[c]]show system connections[[/c]] to observe active TCP sessions from the Junos RE.",
+          "hint": "DNS zone transfers use TCP port 53, but standard DNS queries use UDP port 53. This distinction matters for Junos firewall filter rules on the uplink interface.",
+          "validation": {
+            "type": "manual_check",
+            "value": "TCP vs UDP comparison documented",
+            "description": "Notes show TCP 3-way handshake, TCP vs UDP comparison table, and Pantheon service mapping with correct protocol/port assignments."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Understand the IP header and observe Junos routing behavior.** Key IPv4 header fields: TTL (decremented per hop), Protocol (6=TCP, 17=UDP, 1=ICMP), Source/Destination IP.\n\nOn R1, observe the routing table:\n```\nshow route\nshow route 203.0.113.0/30\n```\n\nThe routing table is where Junos makes Internet layer forwarding decisions — each prefix is matched and forwarded to the correct next-hop.\n\nPantheon practice questions:\n1. PC1 (192.168.10.10) pings the ISP. TTL starts at 64, passes through R1. What TTL does the ISP see? (63)\n2. A packet arrives with Protocol=17. What Transport layer protocol? (UDP)\n3. After NAT on R1, PC1's source IP changes from 192.168.10.10 to what? (203.0.113.2)\n\nAlso run [[c]]traceroute 203.0.113.1[[/c]] from R1. Traceroute works by sending packets with increasing TTL values — each router that receives a TTL=1 packet responds with ICMP Time Exceeded.",
+          "hint": "In Junos, `traceroute` is run from operational mode (the > prompt), not configuration mode (the # prompt). If you are in configuration mode, type `exit` first or prefix with `run`: `run traceroute 203.0.113.1`.",
+          "validation": {
+            "type": "manual_check",
+            "value": "IP header and routing documented",
+            "description": "Notes show IPv4 header fields, correct answers to three practice questions, and `show route` output from R1 with at least one route entry identified."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Capture and analyze a packet using GNS3 + Wireshark.** GNS3 has built-in packet capture for Juniper vMX links.\n\nStep 1 — Right-click the link between R1 and the next device in GNS3. Select **'Start capture'**. Wireshark opens.\n\nStep 2 — On R1 console, generate traffic:\n```\nping 203.0.113.1 count 5\n```\n\nStep 3 — In Wireshark, find an ICMP packet. Expand each layer and document:\n- **Ethernet II**: Source MAC, Destination MAC (Network Access layer)\n- **Internet Protocol v4**: Source IP, Destination IP, TTL, Protocol field (Internet layer)\n- **ICMP**: Type 8 = Echo Request, Type 0 = Echo Reply (Application layer)\n\nApply Wireshark display filter: `icmp`\n\nDocument source/dest MACs, source/dest IPs, TTL, and ICMP type for one Echo Request and one Echo Reply in your notes.\n\nIf Wireshark is unavailable, draw what the capture would show for a ping from R1 (203.0.113.2) to 203.0.113.1.",
+          "hint": "Junos `ping` syntax differs slightly from Cisco: use `count 5` instead of `repeat 5`. The ICMP packets are the same regardless of vendor — only the CLI differs.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Packet capture analyzed",
+            "description": "Notes show ICMP packet fields (source/dest MAC, IP, TTL, ICMP type) for both Echo Request and Echo Reply from the Wireshark capture or drawn diagram."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "Your manager at Pantheon Technologies has asked you to prepare for a meeting with the ISP. You need to understand the TCP/IP model and know the Arista EOS commands that let you observe each layer. EOS syntax is very close to Cisco IOS, so much of what you already know applies directly.",
+      "objective": "Learn the 4 TCP/IP model layers, map protocols to each layer, understand TCP vs UDP, study the IP header, and capture packets using Wireshark via GNS3 on an Arista vEOS device.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Learn the 4 TCP/IP model layers and their OSI equivalents.** The TCP/IP model collapses OSI's 7 layers into 4:\n\n| TCP/IP Layer | OSI Equivalent | What lives here |\n|---|---|---|\n| Network Access | OSI L1 + L2 | Ethernet, ARP, MAC addresses |\n| Internet | OSI L3 | IP, ICMP, OSPF, BGP |\n| Transport | OSI L4 | TCP, UDP |\n| Application | OSI L5-L7 | HTTP, DNS, SSH, DHCP, SNMP |\n\nArista EOS commands that target each layer:\n- [[c]]show interfaces Ethernet1[[/c]] — Network Access (L1 physical, L2 MAC)\n- [[c]]show ip interface brief[[/c]] — Internet layer (L3 IP addresses)\n- [[c]]show ip route[[/c]] — Internet layer (routing table)\n- [[c]]show users[[/c]] — Application layer (active sessions)\n\nIn your notes, map each EOS command to its primary TCP/IP layer.",
+          "hint": "Arista EOS is modeled closely on Cisco IOS. If you already know the Cisco commands, most of them work identically in EOS.",
+          "validation": {
+            "type": "manual_check",
+            "value": "TCP/IP vs OSI mapping drawn",
+            "description": "Notes show 4-layer TCP/IP model with OSI equivalents and at least 4 Arista EOS commands mapped to their primary TCP/IP layer."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Map key protocols to TCP/IP layers.** Complete this reference table:\n\n**Network Access:** Ethernet, ARP, 802.1Q, LLDP (enabled by default on Arista)\n**Internet:** IPv4, IPv6, ICMP, OSPF, BGP\n**Transport:** TCP (reliable), UDP (fast)\n**Application:** SSH (22), DNS (53), DHCP (67/68), HTTP (80), HTTPS (443), SNMP (161), Syslog (514), eAPI (443 — Arista's REST API)\n\nNote: Arista EOS has a built-in REST API (eAPI) that runs on HTTPS port 443. This is an Application layer service that allows programmatic configuration of the switch — important for the automation modules later in the course.",
+          "hint": "BGP uses TCP port 179 as transport but is conceptually an Internet layer routing protocol.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Protocol reference table complete",
+            "description": "Notes show all four TCP/IP layer tables with protocols and ports. SSH/DNS/HTTP/HTTPS ports are correct, and eAPI is noted."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Understand TCP vs UDP.** TCP 3-way handshake:\n```\nClient               Server\n  |--- SYN --------->|\n  |<-- SYN-ACK ------|\n  |--- ACK --------->|\n  |=== DATA FLOWS ===|\n```\n\n**TCP:** Reliable, ordered, connection-oriented. SSH, HTTP, eAPI.\n**UDP:** Fast, connectionless. DNS, DHCP, SNMP, Syslog, NTP.\n\nPantheon service mapping:\n| Service | Protocol | Port |\n|---|---|---|\n| SSH to R1 | TCP | 22 |\n| eAPI (Arista REST) | TCP | 443 |\n| DNS queries | UDP | 53 |\n| DHCP | UDP | 67/68 |\n| SNMP | UDP | 161 |\n| Syslog | UDP | 514 |\n\nOn R1, run [[c]]show management ssh[[/c]] to see SSH service status — this is the Application layer SSH service listening on TCP port 22.",
+          "hint": "DNS zone transfers use TCP port 53, but standard DNS queries use UDP port 53. This distinction matters when writing Arista ACL rules for R1's uplink interface.",
+          "validation": {
+            "type": "manual_check",
+            "value": "TCP vs UDP comparison documented",
+            "description": "Notes show TCP 3-way handshake, TCP vs UDP comparison table, and Pantheon service mapping with correct protocol/port assignments including eAPI."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Understand the IP header and observe Arista routing behavior.** Key IPv4 header fields: TTL, Protocol (6=TCP, 17=UDP, 1=ICMP), Source/Destination IP.\n\nOn R1, observe the routing table:\n```\nshow ip route\nshow ip route 203.0.113.0/30\n```\n\nPantheon practice questions:\n1. PC1 (192.168.10.10) pings the ISP through R1. TTL starts at 64. What TTL does the ISP see? (63)\n2. A packet arrives with Protocol=6. What Transport layer? (TCP)\n3. After NAT on R1, PC1's source IP 192.168.10.10 becomes what? (203.0.113.2)\n\nAlso run [[c]]traceroute 203.0.113.1[[/c]] from R1. Arista EOS traceroute syntax is identical to Cisco IOS.",
+          "hint": "On Arista EOS, `show ip route` shows the same routing table information as Cisco IOS. The format is nearly identical — prefix, next-hop, metric, and egress interface.",
+          "validation": {
+            "type": "manual_check",
+            "value": "IP header and routing documented",
+            "description": "Notes show IPv4 header fields and correct answers to three practice questions. `show ip route` output from R1 is included."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Capture and analyze a packet using GNS3 + Wireshark.** GNS3 supports packet capture on Arista vEOS links.\n\nStep 1 — Right-click the link between R1 and SW1 in GNS3. Select **'Start capture'**. Wireshark opens.\n\nStep 2 — On R1 console, generate traffic:\n```\nping 203.0.113.1 repeat 5\n```\n\nStep 3 — In Wireshark, find an ICMP packet and expand each layer:\n- **Ethernet II**: Source/Destination MAC (Network Access layer)\n- **Internet Protocol v4**: Source/Destination IP, TTL, Protocol=1 (Internet layer)\n- **ICMP**: Type 8 = Echo Request, Type 0 = Echo Reply (Application layer)\n\nApply Wireshark filter: `icmp`\n\nDocument source/dest MACs, IPs, TTL, and ICMP type for one Echo Request and one Echo Reply.\n\nIf Wireshark is unavailable, draw what the capture would show for a ping from R1 (203.0.113.2) to 203.0.113.1.",
+          "hint": "Arista vEOS in GNS3 uses the same GNS3 capture mechanism as Cisco IOS-XE and Juniper vMX. If capture doesn't start Wireshark, check Edit > Preferences > Packet capture in GNS3.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Packet capture analyzed",
+            "description": "Notes show ICMP packet fields (source/dest MAC, IP, TTL, ICMP type) for both Echo Request and Echo Reply from the capture or drawn diagram."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

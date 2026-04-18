@@ -1,0 +1,74 @@
+{
+  "id": "getting-started/lab-environment/baseline-topology",
+  "title": "The Pantheon Day 0 Baseline",
+  "difficulty": "medium",
+  "xpReward": 250,
+  "track": "getting-started",
+  "topology": {
+    "startingState": "Setup lab",
+    "endingState": "Getting Started milestone complete",
+    "diagramRef": null,
+    "devices": []
+  },
+  "emulationSoftware": "Either",
+  "scenario": "Pantheon narrative context for The Pantheon Day 0 Baseline.",
+  "objective": "Build practical competency in the pantheon day 0 baseline for the Pantheon network.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Task 1.** Complete the lab step for The Pantheon Day 0 Baseline and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "The Pantheon Day 0 Baseline Validation 1",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Task 2.** Complete the lab step for The Pantheon Day 0 Baseline and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "The Pantheon Day 0 Baseline Validation 2",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Task 3.** Complete the lab step for The Pantheon Day 0 Baseline and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "The Pantheon Day 0 Baseline Validation 3",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Task 4.** Complete the lab step for The Pantheon Day 0 Baseline and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "The Pantheon Day 0 Baseline Validation 4",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Task 5.** Complete the lab step for The Pantheon Day 0 Baseline and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "The Pantheon Day 0 Baseline Validation 5",
+        "description": "Observed output matches expected state."
+      }
+    }
+  ],
+  "achievementTriggers": []
+}

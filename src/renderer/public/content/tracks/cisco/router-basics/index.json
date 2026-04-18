@@ -1,0 +1,29 @@
+{
+  "id": "router-basics",
+  "trackId": "cisco",
+  "orderIndex": 3,
+  "title": "Router Basics",
+  "description": "Bring up Layer 3 routing for Pantheon using static methods.",
+  "PantheonStartState": "LAN complete with VLANs and switching",
+  "PantheonEndState": "Inter-VLAN routing + static default + floating backup",
+  "subtopics": [
+    {
+      "id": "router-fundamentals",
+      "orderIndex": 1,
+      "title": "Router Fundamentals",
+      "description": "Router interface and sub-interface config."
+    },
+    {
+      "id": "static-routing",
+      "orderIndex": 2,
+      "title": "Static Routing",
+      "description": "Static, default, and floating static routes."
+    },
+    {
+      "id": "routing-fundamentals",
+      "orderIndex": 3,
+      "title": "Routing Fundamentals",
+      "description": "Routing table interpretation and capstone validation."
+    }
+  ]
+}

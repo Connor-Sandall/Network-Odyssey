@@ -1,0 +1,259 @@
+{
+  "id": "getting-started/emulation-software/ios-images",
+  "title": "Adding Device Images to GNS3",
+  "difficulty": "medium",
+  "xpReward": 150,
+  "track": "getting-started",
+  "topology": {
+    "startingState": "GNS3 and the GNS3 VM are installed and linked. No device images exist yet.",
+    "endingState": "IOSv router and IOSvL2 switch templates are configured in GNS3. Both images boot successfully and reach a CLI prompt.",
+    "diagramRef": null,
+    "devices": ["IOSv router", "IOSvL2 switch"]
+  },
+  "emulationSoftware": "GNS3",
+  "scenario": "Pantheon Technologies runs Cisco hardware throughout its campus and WAN. Before you can simulate the production environment in GNS3, you need the same OS images the real devices run — Cisco IOSv for routers and IOSvL2 for switches. These images are virtual versions of real IOS and let you practice the exact commands you'll use on production gear.",
+  "objective": "Source Cisco IOSv and IOSvL2 images, add both as QEMU appliance templates in GNS3, and verify each image boots to a working CLI prompt.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Get access to Cisco IOSv images.** Cisco IOSv and IOSvL2 images are licensed software distributed with Cisco Modeling Labs (CML). You have two options:\n\n**Option A — CML Personal License ($199/year):** Go to [[c]]developer.cisco.com/modeling-labs[[/c]] and purchase a CML Personal license. After purchase and install, the IOSv and IOSvL2 QEMU disk images are included in the CML software package.\n\n**Option B — DevNet Sandbox (free):** Go to [[c]]developer.cisco.com/site/sandbox[[/c]], create a free DevNet account, and reserve a free CML sandbox. The sandbox gives you access to a hosted CML instance where you can download the appliance images.\n\nRegardless of which option you choose, the files you're looking for are:\n- [[c]]vios-adventerprisek9-m.vmdk.SPA.157-3.M3[[/c]] (or similar version) — IOSv router image\n- [[c]]vios_l2-adventerprisek9-m.SSA.high_iron_20200929.qcow2[[/c]] (or similar) — IOSvL2 switch image",
+      "hint": "These images cannot be downloaded from Cisco.com directly — they are only available with a CML license or via a DevNet sandbox. Do not use IOSv images from unofficial sources, as they may be modified or out of date.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Images sourced",
+        "description": "You have both image files on your local machine — an IOSv vmdk or qcow2, and an IOSvL2 qcow2."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Convert IOSv image to qcow2 (if needed).** GNS3 uses QEMU and works best with [[c]].qcow2[[/c]] disk images. If your IOSv router image is a [[c]].vmdk[[/c]] file, convert it using [[c]]qemu-img[[/c]] which is installed with GNS3. Open a Command Prompt and run:\n```\n\"C:\\Program Files\\GNS3\\qemu-img.exe\" convert -O qcow2 vios-adventerprisek9-m.vmdk vios-adventerprisek9-m.qcow2\n```\nReplace the input filename with your actual IOSv vmdk filename. The IOSvL2 image typically comes as a qcow2 already and does not need conversion. Place both final qcow2 files in a dedicated folder such as [[c]]C:\\GNS3\\images\\QEMU\\[[/c]].",
+      "hint": "If qemu-img.exe is not found at that path, look in the GNS3 installation directory for the correct path. The conversion may take 2-5 minutes. If your IOSv image is already qcow2, skip the conversion and just move the files to your images folder.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Images in qcow2 format",
+        "description": "You have both images as .qcow2 files in your GNS3 images folder."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Add the IOSv router template to GNS3.** In GNS3, go to **Edit > Preferences > QEMU > QEMU VMs** and click **New**. In the wizard:\n1. Name: [[c]]IOSv[[/c]]\n2. QEMU binary: select [[c]]qemu-system-x86_64[[/c]] (2.x or 6.x)\n3. RAM: [[c]]512[[/c]] MB\n4. Disk image (hda): click **Browse** and select your IOSv qcow2 file\n5. Leave all other settings at defaults\n\nClick **Finish**. Then click the new IOSv entry in the list, click **Edit**, and under the **General settings** tab set the symbol to the router icon. Under **Network** tab, set the number of adapters to [[c]]4[[/c]].",
+      "hint": "The most common mistake is setting RAM too low. IOSv needs at least 512 MB to boot. Do not use less than this or the router will hang during startup with no console output.",
+      "validation": {
+        "type": "manual_check",
+        "value": "IOSv template created",
+        "description": "An 'IOSv' entry appears in the QEMU VMs list in GNS3 Preferences, configured with 512 MB RAM and the correct disk image."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Add the IOSvL2 switch template to GNS3.** Repeat the process from Task 3, but with the IOSvL2 image and these settings:\n1. Name: [[c]]IOSvL2[[/c]]\n2. QEMU binary: [[c]]qemu-system-x86_64[[/c]]\n3. RAM: [[c]]768[[/c]] MB\n4. Disk image (hda): select your IOSvL2 qcow2 file\n\nAfter creating the template, edit it and under the **Network** tab set the number of adapters to [[c]]8[[/c]] — IOSvL2 is a layer 2 switch and needs more ports than a router. Set the symbol to the switch icon.",
+      "hint": "IOSvL2 requires 768 MB RAM — more than the router — because the switching ASIC emulation is memory-intensive. Using 512 MB will cause random crashes or failed boots.",
+      "validation": {
+        "type": "manual_check",
+        "value": "IOSvL2 template created",
+        "description": "An 'IOSvL2' entry appears in the QEMU VMs list configured with 768 MB RAM and 8 network adapters."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Test both images.** Create a new GNS3 project named [[c]]image-test[[/c]]. Drag one IOSv router and one IOSvL2 switch onto the canvas. Right-click the router and select **Start**, then do the same for the switch. The devices will take 60-90 seconds to boot — this is normal for IOS. Once booted, right-click each device and select **Console** to open a terminal. On the router, at the [[c]]Router>[[/c]] prompt, run:\n```\nshow version\n```\nOn the switch, at the [[c]]Switch>[[/c]] prompt, run:\n```\nshow version\n```\nBoth should return IOS version strings identifying the device type. Delete the project when done.",
+      "hint": "If the console shows only garbled text or the device seems stuck, wait longer — IOSv can take up to 2 minutes for the first boot. If you see 'ROMMON' mode, the image file may be corrupted or too small. Verify the qcow2 file size matches what you downloaded.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Both images boot and respond",
+        "description": "show version on the router returns output containing 'IOSv' and a version string. show version on the switch returns output containing 'IOSvL2'. Both consoles are interactive."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "Pantheon Technologies runs Cisco hardware throughout its campus and WAN. Before you can simulate the production environment in GNS3, you need Cisco IOSv for routers and IOSvL2 for switches — virtual versions of real IOS that let you practice the exact commands you'll use on production Catalyst and ASR gear.",
+      "objective": "Source Cisco IOSv and IOSvL2 images from Cisco CML or a DevNet sandbox, add both as QEMU templates in GNS3, and verify each boots to a working IOS CLI prompt.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Get access to Cisco IOSv images.** These licensed images come from Cisco Modeling Labs (CML). Choose:\n\n**Option A — CML Personal ($199/yr):** Purchase at [[c]]developer.cisco.com/modeling-labs[[/c]]. IOSv and IOSvL2 are included.\n\n**Option B — DevNet Sandbox (free):** Reserve a free CML sandbox at [[c]]developer.cisco.com/site/sandbox[[/c]]. Download images from the hosted instance.\n\nTarget files:\n- IOSv router: [[c]]vios-adventerprisek9-m.vmdk.SPA.157-3.M3[[/c]] (or similar)\n- IOSvL2 switch: [[c]]vios_l2-adventerprisek9-m.SSA.high_iron_20200929.qcow2[[/c]] (or similar)",
+          "hint": "These images are only available through official Cisco channels. Do not use unofficial sources.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Images sourced",
+            "description": "You have both the IOSv and IOSvL2 image files on your local machine."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Convert IOSv to qcow2 if needed.** If the IOSv router image is a [[c]].vmdk[[/c]], convert it:\n```\n\"C:\\Program Files\\GNS3\\qemu-img.exe\" convert -O qcow2 vios-adventerprisek9-m.vmdk vios-adventerprisek9-m.qcow2\n```\nIOSvL2 typically ships as qcow2 already. Place both final files in [[c]]C:\\GNS3\\images\\QEMU\\[[/c]].",
+          "hint": "Conversion takes 2-5 minutes. If qemu-img.exe is not at that path, check the GNS3 installation directory.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Images ready",
+            "description": "Both IOSv and IOSvL2 exist as .qcow2 files in your GNS3 images folder."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Add the IOSv router template.** In GNS3: **Edit > Preferences > QEMU > QEMU VMs > New**.\n- Name: [[c]]IOSv[[/c]]\n- QEMU binary: [[c]]qemu-system-x86_64[[/c]]\n- RAM: [[c]]512[[/c]] MB\n- Disk (hda): your IOSv qcow2\n\nAfter creating, edit the template and set Network adapters to [[c]]4[[/c]] and the symbol to the router icon.",
+          "hint": "512 MB RAM is the minimum for IOSv. Less than this causes the router to hang on boot.",
+          "validation": {
+            "type": "manual_check",
+            "value": "IOSv template created",
+            "description": "IOSv appears in the QEMU VMs list with 512 MB RAM and the correct disk image path."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Add the IOSvL2 switch template.** In GNS3: **Edit > Preferences > QEMU > QEMU VMs > New**.\n- Name: [[c]]IOSvL2[[/c]]\n- QEMU binary: [[c]]qemu-system-x86_64[[/c]]\n- RAM: [[c]]768[[/c]] MB\n- Disk (hda): your IOSvL2 qcow2\n\nEdit the template and set Network adapters to [[c]]8[[/c]] and the symbol to the switch icon.",
+          "hint": "768 MB RAM is required — IOSvL2 crashes or fails to boot at 512 MB.",
+          "validation": {
+            "type": "manual_check",
+            "value": "IOSvL2 template created",
+            "description": "IOSvL2 appears in the QEMU VMs list with 768 MB RAM and 8 adapters."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Test both images.** Create project [[c]]image-test[[/c]]. Add one IOSv and one IOSvL2. Start both, wait 60-90 seconds, then open a console on each. Run:\n```\nshow version\n```\non each device. The router should show 'IOSv' in the output; the switch should show 'IOSvL2'. Delete the project when done.",
+          "hint": "First boot always takes longer. If stuck at ROMMON, the image file may be corrupted — verify file size.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Both images boot and respond",
+            "description": "show version on the router shows 'IOSv'. show version on the switch shows 'IOSvL2'. Both consoles accept commands."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "Pantheon Technologies is standardizing on Juniper for its next-generation network refresh. Before you can simulate the target environment in GNS3, you need Juniper vJunos-evolved for routers and virtual EX switch images — free virtual platforms Juniper provides for lab use that run the same Junos OS as production MX and EX hardware.",
+      "objective": "Download Juniper vJunos-evolved and virtual EX switch images from Juniper's free lab program, add both as QEMU templates in GNS3, and verify each boots to a working Junos CLI prompt.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Get Juniper virtual images.** Juniper provides free virtual images for lab use through two channels:\n\n**Option A — Juniper vLabs:** Go to [[c]]juniper.net/us/en/dm/free-vlab-trial[[/c]] and register for a free virtual lab account. vJunos-evolved and virtual EX images are accessible from the lab portal.\n\n**Option B — Juniper Day One downloads:** Go to [[c]]juniper.net/dayone[[/c]] and look for free virtual router/switch image downloads (requires free My Juniper account at [[c]]juniper.net[[/c]]).\n\nTarget files:\n- vJunos-evolved router: [[c]]vjunos-evolved-23.2R1.qcow2[[/c]] (or current release)\n- Virtual EX switch: [[c]]vJunos-switch-23.2R1.qcow2[[/c]] (or current release)",
+          "hint": "Juniper requires a free My Juniper account to download images. Registration takes about 5 minutes. The images are free — you do not need a support contract.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Images sourced",
+            "description": "You have both the vJunos-evolved and vJunos-switch qcow2 image files on your local machine."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Prepare the images.** Juniper virtual images typically come as [[c]].qcow2[[/c]] files and do not require conversion. Place both files in [[c]]C:\\GNS3\\images\\QEMU\\[[/c]]. Verify the file sizes: vJunos-evolved is typically 1-2 GB and the virtual EX switch is similar. If files are significantly smaller, the download may be incomplete.",
+          "hint": "A partially downloaded qcow2 will appear to import correctly into GNS3 but will fail to boot or boot into a recovery mode. Always check file size against the download page.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Images placed",
+            "description": "Both qcow2 files are in your GNS3 images folder and have expected file sizes (1+ GB each)."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Add the vJunos-evolved router template.** In GNS3: **Edit > Preferences > QEMU > QEMU VMs > New**.\n- Name: [[c]]vJunos-evolved[[/c]]\n- QEMU binary: [[c]]qemu-system-x86_64[[/c]]\n- RAM: [[c]]2048[[/c]] MB (vJunos requires at least 2 GB)\n- vCPUs: [[c]]2[[/c]]\n- Disk (hda): your vJunos-evolved qcow2\n\nEdit the template and set Network adapters to [[c]]4[[/c]] and symbol to the router icon.",
+          "hint": "vJunos-evolved requires at least 2 GB RAM and 2 vCPUs to boot successfully. Using lower values will cause the VM to fail during kernel initialization.",
+          "validation": {
+            "type": "manual_check",
+            "value": "vJunos-evolved template created",
+            "description": "vJunos-evolved appears in the QEMU VMs list with 2048 MB RAM and the correct disk image."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Add the virtual EX switch template.** In GNS3: **Edit > Preferences > QEMU > QEMU VMs > New**.\n- Name: [[c]]vJunos-switch[[/c]]\n- QEMU binary: [[c]]qemu-system-x86_64[[/c]]\n- RAM: [[c]]2048[[/c]] MB\n- vCPUs: [[c]]2[[/c]]\n- Disk (hda): your vJunos-switch qcow2\n\nEdit the template and set Network adapters to [[c]]8[[/c]] and symbol to the switch icon.",
+          "hint": "Juniper virtual switches also need 2 GB RAM. Unlike Cisco IOSvL2, the Juniper switch image is nearly the same platform as the router — Junos runs the same on both.",
+          "validation": {
+            "type": "manual_check",
+            "value": "vJunos-switch template created",
+            "description": "vJunos-switch appears in the QEMU VMs list with 2048 MB RAM and 8 adapters."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Test both images.** Create project [[c]]image-test[[/c]]. Add one vJunos-evolved and one vJunos-switch. Start both — Junos takes 2-4 minutes to fully boot. Open a console on each. When you see a login prompt, log in with username [[c]]root[[/c]] and no password, then type [[c]]cli[[/c]] to enter operational mode. Run:\n```\nshow version\n```\nBoth should return Junos version information. Delete the project when done.",
+          "hint": "Junos boots to a shell prompt first, not the CLI. You must type 'cli' to reach operational mode before show commands work. If you see only a blank console after 5 minutes, the RAM allocation may be too low.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Both images boot and respond",
+            "description": "show version on both devices returns Junos OS version strings. Both consoles accept Junos operational mode commands."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "Pantheon Technologies is evaluating Arista for its data center and campus refresh. Before you can simulate the target environment in GNS3, you need Arista vEOS-lab images — a freely available virtual version of Arista EOS that runs the same software as production 7000-series switches and routers.",
+      "objective": "Download Arista vEOS-lab images from Arista's support portal, add them as QEMU templates in GNS3 for both router and switch roles, and verify each boots to a working EOS CLI prompt.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Get Arista vEOS-lab images.** Arista provides free vEOS-lab images with a free account registration. Go to [[c]]arista.com[[/c]] and create a free account (click **Support > Software Downloads**). Once registered and logged in, navigate to **EOS > vEOS-lab** in the software download section. Download the latest vEOS-lab release — look for the [[c]].vmdk[[/c]] or [[c]].qcow2[[/c]] file.\n\nYou also need the Aboot bootloader file ([[c]]Aboot-veos-serial-8.0.0.iso[[/c]] or similar) — this is listed on the same download page and is required for vEOS-lab to boot in QEMU.",
+          "hint": "vEOS-lab requires BOTH the EOS image and the Aboot ISO to boot correctly in GNS3. If you only download the EOS qcow2 and skip Aboot, the VM will fail to start.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Images sourced",
+            "description": "You have both the vEOS-lab disk image (vmdk or qcow2) and the Aboot ISO file on your local machine."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Convert vEOS-lab to qcow2 if needed.** If you downloaded a [[c]].vmdk[[/c]], convert it:\n```\n\"C:\\Program Files\\GNS3\\qemu-img.exe\" convert -O qcow2 vEOS-lab-4.xx.x.vmdk vEOS-lab-4.xx.x.qcow2\n```\nPlace the resulting qcow2 and the Aboot ISO in [[c]]C:\\GNS3\\images\\QEMU\\[[/c]]. Unlike Cisco and Juniper images, a single vEOS-lab image is used for both routing and switching roles — EOS supports both in the same image.",
+          "hint": "Keep both the qcow2 and the Aboot ISO together in the same folder. GNS3 needs both paths when you configure the template.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Images prepared",
+            "description": "Both the vEOS-lab qcow2 and Aboot ISO are in your GNS3 images folder."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Add the vEOS-lab router template.** In GNS3: **Edit > Preferences > QEMU > QEMU VMs > New**.\n- Name: [[c]]vEOS-router[[/c]]\n- QEMU binary: [[c]]qemu-system-x86_64[[/c]]\n- RAM: [[c]]2048[[/c]] MB\n- Disk (hda): your vEOS-lab qcow2\n- Disk (hdb — CD/DVD): your Aboot ISO\n\nIn the **Advanced** settings, add the QEMU option: [[c]]-boot order=cd[[/c]] so vEOS boots from the CD drive first to load Aboot. Set Network adapters to [[c]]4[[/c]] and symbol to the router icon.",
+          "hint": "The Aboot ISO must be set as the hdb (second disk / CD-ROM) and the boot order must include 'c' (CD). Without Aboot, vEOS-lab will not initialize EOS and will drop to a Linux shell instead.",
+          "validation": {
+            "type": "manual_check",
+            "value": "vEOS router template created",
+            "description": "vEOS-router appears in QEMU VMs with 2048 MB RAM, the EOS qcow2 as hda, and the Aboot ISO as hdb."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Add the vEOS-lab switch template.** Repeat the process from Task 3 with these differences:\n- Name: [[c]]vEOS-switch[[/c]]\n- RAM: [[c]]2048[[/c]] MB\n- Same vEOS-lab qcow2 (hda) and Aboot ISO (hdb)\n- Network adapters: [[c]]8[[/c]]\n- Symbol: switch icon\n\nArista EOS is the same image regardless of role — the difference in GNS3 is just the template name, adapter count, and icon. In a real Arista switch, the hardware determines whether ports are L2 or L3.",
+          "hint": "You are using the same disk image for both templates. GNS3 creates independent copies of the image for each running instance, so sharing the source image between two templates is correct and expected.",
+          "validation": {
+            "type": "manual_check",
+            "value": "vEOS switch template created",
+            "description": "vEOS-switch appears in QEMU VMs with 2048 MB RAM and 8 adapters."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Test both images.** Create project [[c]]image-test[[/c]]. Add one vEOS-router and one vEOS-switch. Start both — EOS takes 2-3 minutes to boot. Open a console on each. When you see the [[c]]localhost login:[[/c]] prompt, log in as [[c]]admin[[/c]] with no password. You will land in EOS user mode. Run:\n```\nshow version\n```\nBoth should return Arista EOS version and hardware model information. Delete the project when done.",
+          "hint": "If you see the login prompt cycling or the device rebooting repeatedly, Aboot is likely misconfigured. Re-check that the Aboot ISO is set as the hdb disk and the boot order includes CD.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Both images boot and respond",
+            "description": "show version on both devices returns Arista EOS version strings and model identifiers. Both consoles accept EOS commands."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

@@ -1,0 +1,259 @@
+{
+  "id": "cisco/lan-fundamentals/ethernet-basics/switch-operations",
+  "title": "Switch Operations",
+  "difficulty": "medium",
+  "xpReward": 200,
+  "track": "cisco",
+  "topology": {
+    "startingState": "R1, SW1, SW2, SW3, PC1-PC3 booted with hostname, enable secret, local admin user, SSH, and interface descriptions configured. No VLANs, no trunks. All ports in VLAN 1.",
+    "endingState": "SW1 has a management SVI configured: Vlan1 interface with IP 192.168.1.1/24. SW1 default gateway set to 192.168.1.254. MAC learning behavior has been observed and documented. No other changes.",
+    "diagramRef": null,
+    "devices": ["SW1", "SW2", "PC1", "PC2", "R1"]
+  },
+  "emulationSoftware": "Either",
+  "scenario": "Pantheon's switches are currently unmanaged from the network — you can only reach them via console. Before you configure VLANs, you need to understand how switches learn and forward frames, and configure SW1's management SVI so you can reach it over the network for future remote administration.",
+  "objective": "Observe MAC address table learning, aging, and flood behavior on SW1, then configure the Vlan1 management SVI to enable in-band switch management.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Clear and repopulate the MAC address table.** A switch learns MAC addresses by examining the source MAC of every frame it receives — it then records which port that MAC arrived on. When a destination MAC is unknown, the switch floods the frame out all ports in the same VLAN.\n\nOn SW1, clear the current dynamic entries:\n```\nclear mac address-table dynamic\n```\nImmediately run:\n```\nshow mac address-table\n```\nThe table should now be empty (only static entries, if any, remain). Now have PC1 send a ping to any address. Run the show command again — PC1's MAC address should now appear as a dynamic entry learned on the port PC1 is connected to.",
+      "hint": "Clearing the MAC table does not disrupt traffic for long — the switch will re-learn MAC addresses from the very next frame each device sends. Clearing is safe in a lab and a useful troubleshooting step when you suspect a stale entry.",
+      "validation": {
+        "type": "manual_check",
+        "value": "MAC table cleared and relearned",
+        "description": "Student cleared the MAC table, confirmed it was empty, triggered traffic from PC1, and verified PC1's MAC appeared as a dynamic entry on the correct port."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**CAM table entries and aging.** The MAC address table (also called the CAM table — Content Addressable Memory) has four columns:\n- **VLAN**: which VLAN the MAC belongs to\n- **MAC Address**: the learned MAC\n- **Type**: Dynamic (learned from traffic) or Static (manually configured or system-assigned)\n- **Ports**: which port the MAC was last seen on\n\nDynamic entries age out if no traffic is seen from that MAC within the aging timer (default: 300 seconds). Check the current aging timer on SW1:\n```\nshow mac address-table aging-time\n```\nRecord the value. This 5-minute timer is why a device that stops sending traffic eventually gets re-flooded to by the switch — the switch forgets where it is and has to flood until it learns again.",
+      "hint": "The aging timer can be tuned with 'mac address-table aging-time <seconds>' in global config. Setting it too low causes excessive flooding. Setting it too high risks forwarding to the wrong port if a device moved. 300 seconds is the correct production default.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Aging timer verified",
+        "description": "Student ran 'show mac address-table aging-time' and recorded the value (should be 300 seconds by default)."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Flooding behavior — unknown unicast.** Connect PC2 to SW1 (or verify it is connected) but do not send any traffic from PC2 yet. Run:\n```\nshow mac address-table\n```\nConfirm PC2's MAC address does NOT appear in the table — the switch has no entry because PC2 has not sent any frames.\n\nNow have PC1 try to ping PC2's IP address. SW1 does not know where PC2 is, so it floods the ARP request for PC2's IP out all ports. PC2 receives the ARP and replies. After PC2 replies, run:\n```\nshow mac address-table\n```\nPC2's MAC should now appear. This sequence — unknown MAC causes flood, reply causes learning — is the fundamental operation of every Ethernet switch ever built.",
+      "hint": "If PC2's MAC appears before you send any traffic, PC2 may have sent a gratuitous ARP or keepalive during boot. Clear the table and wait a moment before testing to get a clean result.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Flood-then-learn observed",
+        "description": "Student confirmed PC2's MAC was absent, triggered traffic that required learning PC2's location, and verified PC2's MAC appeared after the exchange."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Port security — why it matters.** Right now any device can plug into any Pantheon switch port and immediately communicate on the network. An attacker with physical access to a conference room switch port could plug in a laptop and reach all of Pantheon's devices.\n\nPort security restricts which MAC addresses are allowed on a port. Check the current state on SW1:\n```\nshow port-security\n```\nThis will confirm port security is disabled on all interfaces by default. Note the columns: Secure Port, MaxSecureAddr, CurrentAddr, SecurityViolation, Security Action.\n\nYou will not configure port security in this lab, but document: (1) what the default output shows, and (2) what action you would take if you found an unauthorized MAC on a port (hint: `shutdown` action causes the port to err-disable immediately on violation).",
+      "hint": "Port security is configured per-interface with 'switchport port-security' after 'switchport mode access'. It does NOT work on trunk ports. This is a preview concept — the full configuration will be covered in a later security-focused module.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Port security status checked",
+        "description": "Student ran 'show port-security' and documented that port security is disabled by default on all interfaces."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Configure SW1 management SVI.** Currently you can only reach SW1 via the console cable. To manage SW1 over the network (SSH, ping tests), it needs an IP address on a Layer 3 interface called an SVI (Switched Virtual Interface).\n\nOn SW1, enter global config and configure the VLAN 1 SVI:\n```\ninterface Vlan1\n ip address 192.168.1.1 255.255.255.0\n no shutdown\nexit\nip default-gateway 192.168.1.254\n```\n\nNext, temporarily configure R1's Gi0/0 with 192.168.1.254/24 so you can test reachability (this is a temporary address for the test only — you will remove it when Router Basics configures R1 properly):\n```\ninterface GigabitEthernet0/0\n ip address 192.168.1.254 255.255.255.0\n no shutdown\n```\n\nFrom R1, ping SW1's management IP:\n```\nping 192.168.1.1\n```\nVerify all 5 pings succeed. Then verify SSH works: from R1, run [[c]]ssh -l admin 192.168.1.1[[/c]] (use the admin password configured earlier). Once confirmed, remove the temporary address from R1's Gi0/0 so it is clean for the Router Basics module.",
+      "hint": "The 'no shutdown' on interface Vlan1 is required — SVIs default to down/down if the physical VLAN does not exist or has no active ports. Since all ports are in VLAN 1 by default, Vlan1 should come up immediately. If it stays down, check 'show vlan brief' to confirm VLAN 1 has active ports.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Management SVI reachable",
+        "description": "Student configured Vlan1 SVI on SW1, set default gateway, and successfully pinged 192.168.1.1 from R1. SSH access confirmed."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "Pantheon's switches are currently unmanaged from the network — you can only reach them via console. Before you configure VLANs, you need to understand how switches learn and forward frames, and configure SW1's management SVI so you can reach it over the network for future remote administration.",
+      "objective": "Observe MAC address table learning, aging, and flood behavior on SW1 using Cisco IOS commands, then configure the Vlan1 management SVI to enable in-band switch management.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Clear and repopulate the MAC address table.** On SW1, clear the current dynamic entries:\n```\nclear mac address-table dynamic\n```\nImmediately run:\n```\nshow mac address-table\n```\nThe table should be empty. Have PC1 send a ping to any address. Run the show command again — PC1's MAC should now appear as a dynamic entry on the port it is connected to.",
+          "hint": "Clearing the MAC table on a production switch causes a brief flooding event as entries are relearned. In a lab this is fine. Always clear dynamic entries, not all entries — static entries (used for port security) should not be cleared unintentionally.",
+          "validation": {
+            "type": "manual_check",
+            "value": "MAC table cleared and relearned",
+            "description": "Student cleared the MAC table, confirmed it was empty, triggered traffic from PC1, and verified PC1's MAC appeared as a dynamic entry."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**CAM table entries and aging.** Check the current aging timer on SW1:\n```\nshow mac address-table aging-time\n```\nRecord the value (should be 300 seconds). Cisco IOS CAM table columns:\n- **VLAN**: VLAN the MAC belongs to\n- **MAC Address**: learned MAC in xxxx.xxxx.xxxx format\n- **Type**: Dynamic or Static\n- **Ports**: port the MAC was last seen on\n\nDynamic entries are removed after 300 seconds of inactivity. When removed, the next frame to that destination triggers a flood.",
+          "hint": "Tuning the aging timer below 300s causes excessive flooding. Tuning it above 300s means stale entries persist longer. For most networks, 300s is correct. Use 'mac address-table aging-time <seconds>' in global config to change it.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Aging timer verified",
+            "description": "Student ran 'show mac address-table aging-time' and recorded the value (300 seconds by default)."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Flooding behavior — unknown unicast.** Verify PC2 is connected but has not sent traffic. Run:\n```\nshow mac address-table\n```\nConfirm PC2's MAC is absent. Have PC1 ping PC2's IP address. After the exchange, run:\n```\nshow mac address-table\n```\nPC2's MAC should now appear, learned on the port it is connected to.",
+          "hint": "If PC2's MAC appears before any traffic, PC2 may have sent a gratuitous ARP during boot. Run 'clear mac address-table dynamic' and wait 30 seconds before testing again.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Flood-then-learn observed",
+            "description": "Student confirmed PC2's MAC was absent before traffic, then verified it appeared after the ARP/ping exchange."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Port security — why it matters.** Check the current state on SW1:\n```\nshow port-security\n```\nDocument the output — port security is disabled on all interfaces by default. The columns show: Secure Port, MaxSecureAddr, CurrentAddr, SecurityViolation, Security Action.\n\nIn your notes, record: (1) default output, (2) the three violation modes (protect, restrict, shutdown) and what each does, and (3) which mode immediately err-disables the port (shutdown — the most secure and most disruptive option).",
+          "hint": "Port security requires 'switchport mode access' before it can be applied. It cannot be configured on dynamic or trunk ports. Use 'spanning-tree bpduguard enable' on access ports in addition to port security for defense-in-depth.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Port security status checked",
+            "description": "Student ran 'show port-security' and documented that port security is disabled by default, noting the three violation modes."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Configure SW1 management SVI.** On SW1:\n```\ninterface Vlan1\n ip address 192.168.1.1 255.255.255.0\n no shutdown\nexit\nip default-gateway 192.168.1.254\n```\n\nTemporarily on R1:\n```\ninterface GigabitEthernet0/0\n ip address 192.168.1.254 255.255.255.0\n no shutdown\n```\n\nFrom R1, verify reachability:\n```\nping 192.168.1.1\n```\nAll 5 pings should succeed. Test SSH:\n```\nssh -l admin 192.168.1.1\n```\nOnce confirmed, remove the temporary IP from R1's Gi0/0 (use [[c]]no ip address[[/c]] on that interface) so it is ready for the Router Basics module.",
+          "hint": "If Vlan1 stays in down/down state after 'no shutdown', run 'show vlan brief' and confirm VLAN 1 has at least one active (connected) port. The SVI only comes up when the underlying VLAN has at least one active port.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Management SVI reachable",
+            "description": "Student configured Vlan1 SVI, set default gateway, and successfully pinged and SSH'd to 192.168.1.1 from R1."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "Pantheon's switches are currently unmanaged from the network — you can only reach them via console. Before you configure VLANs, you need to understand how switches learn and forward frames, and configure SW1's management interface so you can reach it over the network for future remote administration.",
+      "objective": "Observe MAC learning and flooding behavior on SW1 using Junos ethernet-switching commands, then configure an IRB (Integrated Routing and Bridging) interface for management access.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Clear and repopulate the MAC learning table.** On SW1, clear the current dynamic entries:\n```\nclear ethernet-switching table\n```\nImmediately run:\n```\nshow ethernet-switching table\n```\nThe table should be empty. Have PC1 send a ping. Run the show command again — PC1's MAC should now appear as a learned entry.",
+          "hint": "In Junos, the MAC learning table is called the ethernet-switching table, not the MAC address table. The command syntax differs from Cisco but the underlying behavior is identical.",
+          "validation": {
+            "type": "manual_check",
+            "value": "MAC table cleared and relearned",
+            "description": "Student cleared the ethernet-switching table, confirmed it was empty, triggered traffic from PC1, and verified PC1's MAC appeared as a learned entry."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Ethernet switching table entries and aging.** Run:\n```\nshow ethernet-switching table detail\n```\nNote the columns: VLAN name, MAC address, Type (Learn/Static), Age, and interface. The default MAC aging timer on Junos EX switches is 300 seconds. Check it with:\n```\nshow ethernet-switching table aging-time\n```\nOr check the bridge-domain configuration:\n```\nshow bridge domain\n```",
+          "hint": "On older Junos versions (pre-15.1), the command is 'show ethernet-switching table'. On newer versions with enhanced layer-2 software (ELS), use 'show ethernet-switching table'. On some platforms, 'show bridge mac-table' also works.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Aging timer verified",
+            "description": "Student observed the MAC table detail output and identified the aging timer value (300 seconds by default)."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Flooding behavior.** Verify PC2 is connected but has not sent traffic. Run:\n```\nshow ethernet-switching table\n```\nConfirm PC2's MAC is absent. Have PC1 ping PC2's IP. After the exchange, run:\n```\nshow ethernet-switching table\n```\nPC2's MAC should now appear, learned on its connected interface.",
+          "hint": "In Junos, unknown unicast flooding behavior is the same as Cisco — if the destination MAC is not in the table, the frame is flooded out all interfaces in the same VLAN (except the receiving interface).",
+          "validation": {
+            "type": "manual_check",
+            "value": "Flood-then-learn observed",
+            "description": "Student confirmed PC2's MAC was absent before traffic, then verified it appeared in the ethernet-switching table after the ping exchange."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Port security concept on Junos.** Check whether any port security (MAC limiting) is configured:\n```\nshow ethernet-switching interface\n```\nBy default, no MAC limiting is applied. In Junos, MAC limiting is configured under the interface's ethernet-switching stanza:\n```\nset interfaces ge-0/0/1 unit 0 family ethernet-switching mac-limit 5 action drop\n```\n(Do NOT apply this yet — just understand the syntax.)\n\nDocument the current state of port security/MAC limiting on SW1's interfaces.",
+          "hint": "Junos uses 'mac-limit' under the ethernet-switching stanza for port security, not a separate 'port-security' command like Cisco. The action options are 'drop' (silently discard) or 'log' (log but allow) — Junos does not have an exact equivalent to Cisco's err-disable shutdown mode without additional configuration.",
+          "validation": {
+            "type": "manual_check",
+            "value": "MAC limiting status checked",
+            "description": "Student ran 'show ethernet-switching interface' and documented that no MAC limiting is configured by default."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Configure SW1 management IRB interface.** In Junos, the equivalent of a Cisco SVI is an IRB (Integrated Routing and Bridging) interface. Configure IRB 1 for management:\n```\nset interfaces irb unit 1 family inet address 192.168.1.1/24\nset vlans default l3-interface irb.1\nset routing-options static route 0.0.0.0/0 next-hop 192.168.1.254\ncommit\n```\n\nTemporarily configure R1's interface toward SW1 with 192.168.1.254/24, then verify:\n```\nping 192.168.1.1\n```\nAll 5 pings should succeed. Confirm SSH access to SW1 from R1. Once confirmed, remove the temporary IP from R1.",
+          "hint": "On Junos EX switches, the default VLAN (VLAN 1 equivalent) is typically named 'default'. The l3-interface command binds the IRB to that VLAN for routing. If 'show interfaces irb' shows the interface as down, verify the VLAN name matches exactly.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Management IRB reachable",
+            "description": "Student configured IRB 1 on SW1, committed the config, and successfully pinged and SSH'd to 192.168.1.1 from R1."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "Pantheon's switches are currently unmanaged from the network — you can only reach them via console. Before you configure VLANs, you need to understand how switches learn and forward frames, and configure SW1's management SVI so you can reach it over the network for future remote administration.",
+      "objective": "Observe MAC address table learning, aging, and flood behavior on SW1 using Arista EOS commands, then configure the Vlan1 management SVI to enable in-band switch management.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Clear and repopulate the MAC address table.** On SW1, clear the current dynamic entries:\n```\nclear mac address-table dynamic\n```\nImmediately run:\n```\nshow mac address-table\n```\nThe table should be empty. Have PC1 send a ping. Run the show command again — PC1's MAC should now appear as a dynamic entry.",
+          "hint": "Arista EOS 'clear mac address-table dynamic' has the same effect as Cisco IOS — it removes all learned entries and forces the switch to relearn. This is safe in a lab environment.",
+          "validation": {
+            "type": "manual_check",
+            "value": "MAC table cleared and relearned",
+            "description": "Student cleared the MAC table, confirmed it was empty, triggered traffic from PC1, and verified PC1's MAC appeared as a dynamic entry."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**MAC address table entries and aging.** Check the aging timer on SW1:\n```\nshow mac address-table aging-time\n```\nRecord the value (300 seconds by default). Arista EOS table columns:\n- **VLAN**: VLAN the MAC belongs to\n- **MAC Address**: learned MAC\n- **Type**: DYNAMIC or STATIC\n- **Ports**: port the MAC was last seen on\n\nAlso run:\n```\nshow mac address-table count\n```\nTo see the total number of dynamic and static entries.",
+          "hint": "Arista EOS MAC table syntax is nearly identical to Cisco IOS. The aging timer can be changed with 'mac address-table aging-time <seconds>' in global config. Unlike Cisco, Arista does not require a reload for this change to take effect.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Aging timer verified",
+            "description": "Student ran 'show mac address-table aging-time' and recorded the value (300 seconds by default)."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Flooding behavior.** Verify PC2 is connected but has not sent traffic. Run:\n```\nshow mac address-table\n```\nConfirm PC2's MAC is absent. Have PC1 ping PC2's IP. After the exchange, run:\n```\nshow mac address-table\n```\nPC2's MAC should now appear.",
+          "hint": "Arista EOS shows MAC table entries with timestamps in 'show mac address-table detail'. This can help you verify the exact moment an entry was learned.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Flood-then-learn observed",
+            "description": "Student confirmed PC2's MAC was absent, triggered the ARP/ping exchange, and verified PC2's MAC appeared in the table."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Port security concept.** Check the current port security state on SW1:\n```\nshow port-security\n```\nDocument the output — port security is disabled by default. In Arista EOS, port security is configured per-interface:\n```\ninterface Ethernet1\n switchport port-security maximum 1\n switchport port-security violation shutdown\n switchport port-security\n```\n(Do NOT apply this yet — just understand the syntax.)\n\nNote the three violation actions available in Arista EOS: protect (drop silently), restrict (drop and log), shutdown (err-disable the port).",
+          "hint": "Arista EOS port security syntax is very similar to Cisco IOS. The 'switchport port-security' command must come after setting the maximum and violation mode, otherwise the interface may err-disable immediately if it already has more MACs than the maximum.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Port security status checked",
+            "description": "Student ran 'show port-security' and documented that port security is disabled by default on all interfaces."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Configure SW1 management SVI.** On SW1:\n```\ninterface Vlan1\n ip address 192.168.1.1/24\n no shutdown\nexit\nip route 0.0.0.0/0 192.168.1.254\n```\n\nNote: Arista EOS uses CIDR notation for IP addresses (e.g., `/24` instead of a separate subnet mask). Also note that Arista uses `ip route` for the default gateway on a Layer 3 switch, not `ip default-gateway`.\n\nTemporarily configure R1's interface toward SW1 with 192.168.1.254/24, then verify:\n```\nping 192.168.1.1\n```\nAll 5 pings should succeed. Confirm SSH access to SW1 from R1. Once confirmed, remove the temporary IP from R1.",
+          "hint": "Arista EOS uses '/24' CIDR notation, NOT 'ip address 192.168.1.1 255.255.255.0'. Using dotted-decimal notation on an Arista switch will produce an error. This is a key syntax difference from Cisco IOS.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Management SVI reachable",
+            "description": "Student configured Vlan1 SVI with CIDR notation, added a default route, and successfully pinged and SSH'd to 192.168.1.1 from R1."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

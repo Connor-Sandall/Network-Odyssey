@@ -1,0 +1,79 @@
+{
+  "id": "cisco/router-basics/routing-fundamentals/Pantheon-routing-capstone",
+  "title": "Pantheon Routing Capstone",
+  "difficulty": "hard",
+  "xpReward": 400,
+  "track": "cisco",
+  "topology": {
+    "startingState": "Pantheon state from previous project",
+    "endingState": "Updated state for next project",
+    "diagramRef": "getting-started/Pantheon-day0.png",
+    "devices": [
+      "R1",
+      "SW1",
+      "SW2",
+      "SW3"
+    ]
+  },
+  "emulationSoftware": "Either",
+  "scenario": "Pantheon narrative context for Pantheon Routing Capstone.",
+  "objective": "Build practical competency in pantheon routing capstone for the Pantheon network.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Task 1.** Complete the lab step for Pantheon Routing Capstone and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Pantheon Routing Capstone Validation 1",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Task 2.** Complete the lab step for Pantheon Routing Capstone and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Pantheon Routing Capstone Validation 2",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Task 3.** Complete the lab step for Pantheon Routing Capstone and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Pantheon Routing Capstone Validation 3",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Task 4.** Complete the lab step for Pantheon Routing Capstone and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Pantheon Routing Capstone Validation 4",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Task 5.** Complete the lab step for Pantheon Routing Capstone and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Pantheon Routing Capstone Validation 5",
+        "description": "Observed output matches expected state."
+      }
+    }
+  ],
+  "achievementTriggers": []
+}

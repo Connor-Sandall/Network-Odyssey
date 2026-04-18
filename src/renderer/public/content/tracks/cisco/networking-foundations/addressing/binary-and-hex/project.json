@@ -1,0 +1,215 @@
+{
+  "id": "cisco/networking-foundations/addressing/binary-and-hex",
+  "title": "Binary and Hexadecimal",
+  "difficulty": "easy",
+  "xpReward": 100,
+  "track": "cisco",
+  "topology": {
+    "startingState": "No lab topology required — pencil and paper exercises",
+    "endingState": "Binary and hexadecimal conversion skills verified through practice problems",
+    "diagramRef": null,
+    "devices": []
+  },
+  "emulationSoftware": "Either",
+  "scenario": "Before you can subnet Pantheon's address space or read a MAC address off SW1's table, you need to be fluent in the two number systems that networking runs on. IP addresses are 32-bit binary numbers displayed in dotted decimal. MAC addresses are 48-bit binary numbers displayed in hexadecimal. Every subnet mask calculation, every ACL match, every ARP table entry traces back to binary. This is the math foundation everything else is built on.",
+  "objective": "Develop fluency in binary-to-decimal and hexadecimal-to-binary conversion, perform the bitwise AND operation used in subnet masking, and read MAC addresses in hex notation — the skills you'll use every day configuring and troubleshooting Pantheon.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Learn the 8 binary bit values and convert between binary and decimal.** IPv4 addresses are made of 4 octets — each octet is 8 bits. Each bit position represents a power of 2:\n\n| Bit position | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |\n|---|---|---|---|---|---|---|---|---|\n| Value | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |\n\nTo convert binary to decimal: add up the values of every bit set to 1.\n\n**Example:** `11000000` = 128 + 64 = **192**\n\n**Convert these binary octets to decimal:**\n1. `10101000` = ?\n2. `00001010` = ?\n3. `11111111` = ?\n4. `00000000` = ?\n\n**Answers:** 168 | 10 | 255 | 0\n\n**Now convert these decimals to 8-bit binary:**\n1. `192` = ?\n2. `168` = ?\n3. `1` = ?\n4. `254` = ?\n\n**Answers:** `11000000` | `10101000` | `00000001` | `11111110`\n\nRepeat with random values (0–255) until you can convert any octet in under 30 seconds.",
+      "hint": "Work from highest bit to lowest: Is the number ≥ 128? If yes, write 1 and subtract 128. Repeat for 64, 32, 16, 8, 4, 2, 1. For 192: 192≥128 → write 1, rem 64. 64≥64 → write 1, rem 0. All remaining bits are 0. Result: `11000000`.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Binary-decimal conversions correct",
+        "description": "Notes show correct binary-to-decimal and decimal-to-binary conversions for at least 8 octets including 192, 168, 10, 255, 0, and 254."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Convert full IPv4 addresses between binary and dotted decimal.** An IPv4 address is 4 octets separated by dots. Convert each octet independently.\n\n**Example:** `192.168.10.1` → binary:\n- 192 = `11000000`\n- 168 = `10101000`\n- 10  = `00001010`\n- 1   = `00000001`\n\nResult: `11000000.10101000.00001010.00000001`\n\nThis is literally what your router stores internally when you type `ip address 192.168.10.1 255.255.255.0`.\n\n**Convert these Pantheon addresses to binary:**\n1. `192.168.10.1` — Engineering VLAN gateway (future R1 config)\n2. `192.168.20.254` — Server VLAN gateway\n3. `192.168.30.1` — Management VLAN gateway\n\n**Convert these binary addresses to dotted decimal:**\n1. `11000000.10101000.00110000.00001010`\n2. `00001010.11111111.11111111.00000001`\n\n**Answers:**\n- 192.168.10.1 = `11000000.10101000.00001010.00000001`\n- 192.168.20.254 = `11000000.10101000.00010100.11111110`\n- 192.168.30.1 = `11000000.10101000.00011110.00000001`\n- Binary 1 = `192.168.48.10`\n- Binary 2 = `10.255.255.1` (R1 loopback, planned)",
+      "hint": "Convert one octet at a time — never try to treat the whole 32-bit number as a single conversion. The dots are just separators for human readability. Inside the device, it is always one continuous 32-bit binary number.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Full IPv4 binary conversions correct",
+        "description": "Notes show correct binary expansions for 192.168.10.1, 192.168.20.254, and 192.168.30.1 with each octet broken out separately, plus correct dotted decimal for both binary-to-decimal problems."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Learn hexadecimal and read MAC addresses.** Hexadecimal (hex) is base-16, using digits 0–9 and letters A–F. Each hex digit represents exactly 4 binary bits (a nibble):\n\n| Hex | Binary | Decimal | | Hex | Binary | Decimal |\n|-----|--------|---------|--|-----|--------|--------|\n| 0 | 0000 | 0 | | 8 | 1000 | 8 |\n| 1 | 0001 | 1 | | 9 | 1001 | 9 |\n| 2 | 0010 | 2 | | A | 1010 | 10 |\n| 3 | 0011 | 3 | | B | 1011 | 11 |\n| 4 | 0100 | 4 | | C | 1100 | 12 |\n| 5 | 0101 | 5 | | D | 1101 | 13 |\n| 6 | 0110 | 6 | | E | 1110 | 14 |\n| 7 | 0111 | 7 | | F | 1111 | 15 |\n\nMAC addresses are 48 bits (6 bytes) written in hex. Vendor notation varies:\n- **Cisco IOS format:** `0c00.abcd.ef01` (dot-separated 2-byte groups)\n- **Juniper / Arista / Linux format:** `0c:00:ab:cd:ef:01` (colon-separated bytes)\n\nBoth represent the same 48-bit binary number — just different cosmetic formatting.\n\n**Practice:**\n1. Convert `ff:ff:ff:ff:ff:ff` to binary (this is the broadcast MAC address)\n2. Convert byte `ab` to binary\n3. Convert binary `11110000` to hex\n4. Convert binary `10101010` to hex\n\n**Answers:** 48 ones | `10101011` | `f0` | `aa`\n\nThe first 3 bytes of a MAC address are the **OUI** (Organizationally Unique Identifier) — identifying the manufacturer. The last 3 bytes are the device-specific serial.",
+      "hint": "Split each byte into two nibbles (4 bits each) and convert each nibble to one hex digit. For `ab`: left nibble `1010` = A, right nibble `1011` = B → `ab`. This is why hex is so useful — it compresses binary into a much more readable format without losing information.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Hex-binary conversions correct",
+        "description": "Notes show the full hex-binary table filled in and correct conversions for ff:ff:ff:ff:ff:ff to binary, `ab` to binary, `11110000` to hex, and `10101010` to hex."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Perform the binary AND operation — the math behind every subnet mask.** When a device needs to determine which subnet an IP address belongs to, it performs a bitwise AND between the IP address and the subnet mask. The result is the network address.\n\n**AND truth table:**\n- 1 AND 1 = **1**\n- 1 AND 0 = **0**\n- 0 AND 1 = **0**\n- 0 AND 0 = **0**\n\n**Example:** What network does `192.168.10.50/24` belong to?\n\n```\nIP address:    11000000.10101000.00001010.00110010  (192.168.10.50)\nSubnet mask:   11111111.11111111.11111111.00000000  (255.255.255.0)\nAND result:    11000000.10101000.00001010.00000000  (192.168.10.0)\n```\n\nNetwork address = `192.168.10.0` — this is the subnet the host belongs to.\n\n**Practice — find the network address using binary AND:**\n1. `192.168.20.75` with mask `255.255.255.0` (/24)\n2. `192.168.30.10` with mask `255.255.255.240` (/28)\n3. `10.255.255.1` with mask `255.255.255.255` (/32)\n\n**Answers:**\n1. `192.168.20.0` — Engineering server VLAN network\n2. `192.168.30.0` — Management VLAN network\n3. `10.255.255.1` — A /32 host route: the network IS the host (R1 loopback)\n\nWrite out the full binary AND for all three problems in your notes. You just performed the same calculation your router runs millions of times per second during route lookups.",
+      "hint": "The subnet mask tells you which bits are the 'network' portion (mask bit = 1) and which are the 'host' portion (mask bit = 0). AND with 1 preserves the original bit; AND with 0 forces it to 0. That's why all host bits become 0 in the network address.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Binary AND subnet calculations correct",
+        "description": "Notes show full binary AND calculations for all 3 practice problems, with IP address, subnet mask, and result written in binary, and the network address identified in dotted decimal."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "Before you can read a MAC address from SW1's table or assign the first IP to R1, you need fluency in binary and hex. Cisco IOS displays MAC addresses in dotted hex groups (`xxxx.xxxx.xxxx`) and subnet masks in dotted decimal — both are binary under the hood. Wildcard masks in ACLs and OSPF area statements are also binary, just inverted.",
+      "objective": "Develop fluency in binary-decimal-hex conversion, perform the bitwise AND operation, and read Cisco IOS-style MAC address notation (`xxxx.xxxx.xxxx`).",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Learn the 8 binary bit values and convert between binary and decimal.**\n\n| Bit position | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |\n|---|---|---|---|---|---|---|---|---|\n| Value | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |\n\n**Example:** `11000000` = 128 + 64 = **192**\n\n**Convert to decimal:** `10101000` | `00001010` | `11111111` | `00000000`\n**Answers:** 168 | 10 | 255 | 0\n\n**Convert to 8-bit binary:** 192 | 168 | 1 | 254\n**Answers:** `11000000` | `10101000` | `00000001` | `11111110`\n\nCisco IOS accepts subnet masks in dotted decimal (e.g., `255.255.255.0`). You must instantly recognize that `255` = `11111111` (all 1s) and `0` = `00000000` (all 0s). Cisco wildcard masks (used in ACLs and OSPF) are the bitwise inverse — `255` becomes `0` and `0` becomes `255`. Knowing binary makes wildcard masks immediately obvious.",
+          "hint": "Work highest bit to lowest: 192 → 192≥128 (1, rem 64) → 64≥64 (1, rem 0) → remaining 6 bits are 0 → `11000000`. Cisco wildcard `0.0.0.255` = inverse of `255.255.255.0` — the 0s in the wildcard mean 'these bits must match,' the 255s mean 'any value is OK.'",
+          "validation": {
+            "type": "manual_check",
+            "value": "Binary-decimal conversions correct",
+            "description": "Notes show correct binary for 192, 168, 1, 254, and correct decimal for 10101000, 11111111, 00001010, 00000000. Cisco wildcard mask concept documented."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Convert full IPv4 addresses between binary and dotted decimal.** Convert each of the 4 octets independently.\n\n**Example:** `192.168.10.1` → `11000000.10101000.00001010.00000001`\n\n**Convert to binary (Pantheon addresses you will configure on R1):**\n1. `192.168.10.1` — Engineering VLAN gateway\n2. `192.168.20.1` — Server VLAN gateway\n3. `192.168.30.1` — Management VLAN gateway\n4. `10.255.255.1` — R1 Loopback0\n\n**Convert binary to dotted decimal:**\n1. `11000000.10101000.00110000.00001010`\n2. `11001011.00000000.01110001.00000001` (a WAN/ISP address)\n\n**Answers:**\n- 192.168.10.1 = `11000000.10101000.00001010.00000001`\n- 192.168.20.1 = `11000000.10101000.00010100.00000001`\n- 192.168.30.1 = `11000000.10101000.00011110.00000001`\n- 10.255.255.1 = `00001010.11111111.11111111.00000001`\n- Binary 1 = `192.168.48.10`\n- Binary 2 = `203.0.113.1`",
+          "hint": "In Cisco IOS, `ip address 192.168.10.1 255.255.255.0` stores two 32-bit binary values internally: the address and the mask. The dotted decimal is just for display. When you're troubleshooting with `show ip interface brief`, you're reading the stored binary values displayed as dotted decimal.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Full IPv4 binary conversions correct",
+            "description": "Notes show correct binary for all 4 Pantheon addresses (192.168.10.1, 192.168.20.1, 192.168.30.1, 10.255.255.1) with each octet written separately."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Learn hexadecimal and read Cisco MAC address notation.** Each hex digit represents exactly 4 binary bits. **Cisco IOS format:** `0c00.abcd.ef01` (4-hex-digit groups separated by dots).\n\n| Hex | Binary | | Hex | Binary |\n|---|---|---|---|---|\n| 0–9 | 0000–1001 | | A | 1010 | B | 1011 | C | 1100 | D | 1101 | E | 1110 | F | 1111 |\n\nCisco format `0c00.abcd.ef01` = 12 hex digits = 48 bits = 6 bytes.\n\nYou will see this format in:\n- [[c]]show interfaces GigabitEthernet0/0[[/c]] — hardware MAC address\n- [[c]]show mac address-table[[/c]] — learned MAC table on SW1\n- [[c]]show arp[[/c]] — IP-to-MAC resolution table\n\n**Practice:**\n1. What is the Cisco IOS format for MAC `0c:00:ab:cd:ef:01` (Linux/Juniper notation)?\n2. Convert `ffff.ffff.ffff` to binary (broadcast MAC)\n3. What does the OUI (first 3 bytes) identify?\n\n**Answers:**\n1. `0c00.abcd.ef01` — regroup into 4-digit pairs with dots\n2. 48 ones — all bits set, the Layer 2 broadcast\n3. The network interface card manufacturer",
+          "hint": "Cisco groups 4 hex digits with dots (`0c00.abcd.ef01`). Linux/Juniper/Arista use colon-separated byte pairs (`0c:00:ab:cd:ef:01`). Same MAC address, different notation. When cross-referencing ARP tables between a Cisco router and a Linux server, mentally reformat to compare accurately.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Cisco MAC notation correct and broadcast MAC explained",
+            "description": "Notes show correct Cisco IOS MAC format for 0c:00:ab:cd:ef:01, binary expansion of ffff.ffff.ffff, and a definition of OUI. The three Cisco IOS commands that display MAC addresses are listed."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Perform the binary AND operation — the calculation inside every Cisco routing decision.** Every time R1 receives a packet, it ANDs the destination IP with each subnet mask in the routing table to find the longest matching route.\n\n**AND:** 1∧1=1 | 1∧0=0 | 0∧1=0 | 0∧0=0\n\n**Example:** Does `192.168.10.50` belong to `192.168.10.0/24`?\n\n```\nIP:   11000000.10101000.00001010.00110010\nMask: 11111111.11111111.11111111.00000000\nAND:  11000000.10101000.00001010.00000000  → 192.168.10.0 ✓ match\n```\n\n**Practice — find the network address:**\n1. `192.168.20.75 / 255.255.255.0` (/24)\n2. `192.168.30.10 / 255.255.255.240` (/28)\n3. `10.255.255.1 / 255.255.255.255` (/32)\n\n**Answers:** `192.168.20.0` | `192.168.30.0` | `10.255.255.1`\n\nWrite out the full binary AND for all three in your notes. On Cisco IOS, once R1 has routes configured, you can verify subnet membership with:\n```\nshow ip route 192.168.20.75\n```\nCisco IOS uses longest-prefix match (LPM): the most specific match (most 1-bits in mask) wins the routing decision.",
+          "hint": "The /28 mask `255.255.255.240` = `11111111.11111111.11111111.11110000`. The last 4 bits are host bits. `192.168.30.10` in the last octet: 10 = `00001010`. Top 4 bits = `0000` → network address last octet = `0000 0000` = 0. So the /28 network is `192.168.30.0`.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Binary AND subnet calculations correct",
+            "description": "Notes show full binary AND for all 3 practice problems with network addresses in dotted decimal. The Cisco IOS `show ip route <address>` verification command is documented."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "Before you can read MAC addresses from `show ethernet-switching table` or assign the first IP to R1 in Junos, you need fluency in binary and hex. Juniper Junos uses CIDR prefix notation natively (`192.168.10.1/24`) and displays MAC addresses in colon-separated byte pairs — both representations are binary under the hood.",
+      "objective": "Develop fluency in binary-decimal-hex conversion, perform the bitwise AND operation, and read Juniper Junos MAC address notation and CIDR prefix lengths.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Learn the 8 binary bit values and convert between binary and decimal.**\n\n| Bit position | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |\n|---|---|---|---|---|---|---|---|---|\n| Value | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |\n\n**Example:** `11000000` = 128 + 64 = **192**\n\n**Convert to decimal:** `10101000` | `00001010` | `11111111` | `00000000`\n**Answers:** 168 | 10 | 255 | 0\n\n**Convert to 8-bit binary:** 192 | 168 | 1 | 254\n**Answers:** `11000000` | `10101000` | `00000001` | `11111110`\n\nJuniper Junos uses CIDR prefix notation natively: `/24` means 24 bits are 1 in the subnet mask (`11111111.11111111.11111111.00000000`). Understanding binary is required to understand what prefix lengths mean:\n- `/30` = `11111111.11111111.11111111.11111100` → only 2 host addresses (point-to-point links)\n- `/32` = all 32 bits set → single host route (loopback addresses)\n- `/0` = all 32 bits 0 → default route (match everything)",
+          "hint": "Work highest bit to lowest. In Junos, prefix lengths are everywhere: interface addresses, routing policies, firewall filters. `/24` and `255.255.255.0` are identical in binary — just different notations. Junos always shows prefix notation; Cisco IOS historically showed dotted decimal masks (though it accepts both).",
+          "validation": {
+            "type": "manual_check",
+            "value": "Binary-decimal conversions correct",
+            "description": "Notes show correct binary for 192, 168, 1, 254 and correct decimal for 10101000, 11111111, 00001010, 00000000. Prefix lengths /24, /30, /32, /0 documented with their binary mask equivalents."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Convert full IPv4 addresses between binary and dotted decimal.** An IPv4 address is 4 octets. Convert each independently.\n\n**Example:** `192.168.10.1` → `11000000.10101000.00001010.00000001`\n\n**Convert to binary (Pantheon addresses for Junos configuration):**\n1. `192.168.10.1` — Engineering VLAN gateway\n2. `192.168.20.1` — Server VLAN gateway\n3. `192.168.30.1` — Management VLAN gateway\n4. `10.255.255.1` — R1 Loopback0\n\n**Convert binary to dotted decimal:**\n1. `11000000.10101000.00110000.00001010`\n2. `11001011.00000000.01110001.00000001`\n\n**Answers:** (same as all vendors — the math is identical)\n- 192.168.10.1 = `11000000.10101000.00001010.00000001`\n- 10.255.255.1 = `00001010.11111111.11111111.00000001`\n- Binary 1 = `192.168.48.10`\n- Binary 2 = `203.0.113.1`\n\nIn Junos, you assign this address:\n```\nset interfaces ge-0/0/0 unit 0 family inet address 192.168.10.1/24\n```\nThe `/24` is identical to `255.255.255.0` — Junos is just more compact about expressing it.",
+          "hint": "Junos prefix notation is more compact than Cisco dotted-decimal masks — `/24` instead of `255.255.255.0`. They mean the same thing in binary: 24 ones followed by 8 zeros. Converting between the two is just counting bits.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Full IPv4 binary conversions correct",
+            "description": "Notes show correct binary for all 4 Pantheon addresses with each octet written separately. Junos address assignment syntax documented."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Learn hexadecimal and read Juniper MAC address notation.** Each hex digit represents 4 binary bits. **Juniper Junos format:** `0c:00:ab:cd:ef:01` (colon-separated byte pairs).\n\n| Hex | Binary | | Hex | Binary |\n|---|---|---|---|---|\n| 0–9 | 0000–1001 | | A | 1010 | B | 1011 | C | 1100 | D | 1101 | E | 1110 | F | 1111 |\n\nIn Junos, you will see MAC addresses in:\n- [[c]]show interfaces ge-0/0/0 detail[[/c]] — physical MAC address\n- [[c]]show ethernet-switching table[[/c]] — Layer 2 MAC table on EX switches\n- [[c]]show arp[[/c]] — ARP resolution table\n\n**Practice:**\n1. Convert `ff:ff:ff:ff:ff:ff` to binary (broadcast MAC)\n2. What is the OUI in `0c:00:ab:cd:ef:01`?\n3. Convert byte `ef` to binary\n4. What is Cisco's equivalent MAC format for `0c:00:ab:cd:ef:01`?\n\n**Answers:**\n1. 48 ones (all-bits-set = broadcast to all Layer 2 devices)\n2. `0c:00:ab` — the first 3 bytes identify the manufacturer\n3. `11101111`\n4. `0c00.abcd.ef01` — Cisco dots instead of colons",
+          "hint": "Juniper uses colons between bytes (`0c:00:ab:cd:ef:01`). Cisco uses dots between 2-byte groups (`0c00.abcd.ef01`). Same MAC, different display. When comparing ARP tables between a Junos device and a Cisco device, mentally reformat before comparing entries.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Juniper MAC notation correct",
+            "description": "Notes show correct binary for ff:ff:ff:ff:ff:ff, OUI identified from 0c:00:ab:cd:ef:01, binary for byte `ef`, and Cisco equivalent format. Three Junos commands that display MACs are listed."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Perform the binary AND operation — the calculation inside every Junos routing decision.**\n\n**AND:** 1∧1=1 | 1∧0=0 | 0∧anything=0\n\n**Example:** Does `192.168.10.50` match prefix `192.168.10.0/24`?\n\n```\nIP:   11000000.10101000.00001010.00110010\nMask: 11111111.11111111.11111111.00000000  (/24)\nAND:  11000000.10101000.00001010.00000000  → 192.168.10.0 ✓ match\n```\n\n**Practice — find the network address:**\n1. `192.168.20.75` with `/24`\n2. `192.168.30.10` with `/28`\n3. `10.255.255.1` with `/32`\n\n**Answers:** `192.168.20.0` | `192.168.30.0` | `10.255.255.1`\n\nIn Junos, verify routing with:\n```\nshow route 192.168.20.75\n```\n\nJunos uses longest-prefix match: the most specific prefix (most bits fixed) wins. It also supports **route policies** using prefix-lists that match on the same binary boundaries — understanding AND is required to write correct policy conditions.",
+          "hint": "Junos `show route` output displays entries as `prefix/length` (e.g., `192.168.20.0/24`). The same longest-prefix match logic applies across all vendors. If you understand the binary AND operation, you can predict which route wins before you run any command.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Binary AND subnet calculations correct",
+            "description": "Notes show full binary AND for all 3 practice problems with network addresses in dotted decimal. The Junos `show route <address>` verification command is documented."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "Before you can read MAC addresses from `show mac address-table` on SW1 or assign the first IP to R1 in Arista EOS, you need fluency in binary and hex. Arista EOS uses colon-separated MAC notation and CIDR prefix notation — a clean blend of Juniper-style compactness with a Cisco-familiar CLI.",
+      "objective": "Develop fluency in binary-decimal-hex conversion, perform the bitwise AND operation, and read Arista EOS MAC address notation and prefix-style interface IP configuration.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Learn the 8 binary bit values and convert between binary and decimal.**\n\n| Bit position | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |\n|---|---|---|---|---|---|---|---|---|\n| Value | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |\n\n**Example:** `11000000` = 128 + 64 = **192**\n\n**Convert to decimal:** `10101000` | `00001010` | `11111111` | `00000000`\n**Answers:** 168 | 10 | 255 | 0\n\n**Convert to 8-bit binary:** 192 | 168 | 1 | 254\n**Answers:** `11000000` | `10101000` | `00000001` | `11111110`\n\nArista EOS uses CIDR prefix notation throughout — interface IPs, route statements, ACL entries all use `/prefix` length. Knowing binary lets you decode prefix lengths instantly:\n- `/30` = 30 ones → `255.255.255.252` → 2 usable host addresses (router-to-router links)\n- `/32` = 32 ones → single host route (loopback, management)\n- `/0` = zero ones → default route, match everything",
+          "hint": "Work highest bit to lowest. Arista EOS ACLs use prefix notation: `permit ip 192.168.10.0/24 any`. The `/24` uses the same binary logic as subnet masks. Understanding binary makes ACL troubleshooting much faster — you can see exactly which addresses match.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Binary-decimal conversions correct",
+            "description": "Notes show correct binary for 192, 168, 1, 254 and correct decimal for 10101000, 11111111, 00001010, 00000000. Prefix lengths /24, /30, /32, /0 documented with decimal mask equivalents."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Convert full IPv4 addresses between binary and dotted decimal.** Convert each of 4 octets independently.\n\n**Example:** `192.168.10.1` → `11000000.10101000.00001010.00000001`\n\n**Convert to binary:**\n1. `192.168.10.1` — Engineering VLAN gateway\n2. `192.168.20.1` — Server VLAN gateway\n3. `192.168.30.1` — Management VLAN gateway\n4. `10.255.255.1` — R1 Loopback0\n\n**Convert binary to dotted decimal:**\n1. `11000000.10101000.00110000.00001010`\n2. `11001011.00000000.01110001.00000001`\n\n**Answers:** (same across all vendors)\n- 192.168.10.1 = `11000000.10101000.00001010.00000001`\n- 10.255.255.1 = `00001010.11111111.11111111.00000001`\n- Binary 1 = `192.168.48.10`\n- Binary 2 = `203.0.113.1`\n\nIn Arista EOS, assign this address:\n```\ninterface Ethernet1\n   ip address 192.168.10.1/24\n```\nNote the prefix-length style — no separate subnet mask argument. Arista EOS is more concise than Cisco IOS (`ip address x.x.x.x 255.255.255.0`) but equivalent in binary meaning.",
+          "hint": "Arista EOS `ip address x.x.x.x/prefix` is cleaner than Cisco `ip address x.x.x.x mask`. Both store the same 32-bit address + 32-bit mask internally. When you see `/24` in Arista output, mentally decode: 24 ones then 8 zeros = `255.255.255.0`.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Full IPv4 binary conversions correct",
+            "description": "Notes show correct binary for all 4 Pantheon addresses with each octet written separately. Arista EOS prefix-style address assignment syntax documented."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Learn hexadecimal and read Arista MAC address notation.** Each hex digit represents 4 binary bits. **Arista EOS format:** `0c:00:ab:cd:ef:01` (colon-separated byte pairs — same as Juniper and Linux).\n\n| Hex | Binary | | Hex | Binary |\n|---|---|---|---|---|\n| 0–9 | 0000–1001 | | A–F | 1010–1111 |\n\nIn Arista EOS, you will see MAC addresses in:\n- [[c]]show interfaces Ethernet1[[/c]] — hardware MAC\n- [[c]]show mac address-table[[/c]] — learned MAC table on the switch\n- [[c]]show arp[[/c]] — IP-to-MAC resolution\n- [[c]]show lldp neighbors[[/c]] — neighbor MACs (LLDP is enabled by default on Arista)\n\n**Practice:**\n1. Convert `ff:ff:ff:ff:ff:ff` to binary (broadcast MAC)\n2. What is the OUI in `0c:00:ab:cd:ef:01` and what does it identify?\n3. Convert byte `ef` to binary\n4. What is the Cisco IOS equivalent format for `0c:00:ab:cd:ef:01`?\n\n**Answers:**\n1. 48 ones\n2. `0c:00:ab` — manufacturer identifier (OUI = Organizationally Unique Identifier)\n3. `11101111`\n4. `0c00.abcd.ef01`\n\nNote: Arista enables LLDP by default on all interfaces, so `show lldp neighbors` is a useful first command to verify physical connectivity between Arista devices.",
+          "hint": "Arista and Juniper both use `0c:00:ab:cd:ef:01` colon notation. Cisco uses `0c00.abcd.ef01` dot notation. When pulling MAC tables from mixed-vendor environments (common in real data centers where Arista switches connect to Cisco routers), you need to convert between formats mentally.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista MAC notation correct and LLDP noted",
+            "description": "Notes show correct binary for ff:ff:ff:ff:ff:ff, OUI identified, binary for `ef`, and Cisco equivalent format. Four Arista EOS commands that display MAC addresses are listed, including LLDP."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Perform the binary AND operation — the calculation inside every Arista routing decision.**\n\n**AND:** 1∧1=1 | 1∧0=0 | 0∧0=0\n\n**Example:** Does `192.168.10.50` match `192.168.10.0/24`?\n\n```\nIP:   11000000.10101000.00001010.00110010\nMask: 11111111.11111111.11111111.00000000  (/24)\nAND:  11000000.10101000.00001010.00000000  → 192.168.10.0 ✓ match\n```\n\n**Practice — find the network address:**\n1. `192.168.20.75` with `/24`\n2. `192.168.30.10` with `/28`\n3. `10.255.255.1` with `/32`\n\n**Answers:** `192.168.20.0` | `192.168.30.0` | `10.255.255.1`\n\nIn Arista EOS, verify routing with:\n```\nshow ip route 192.168.20.75\n```\n\nArista EOS also supports:\n```\nshow ip route summary\n```\nThis gives a count of routes by prefix length — useful for understanding routing table scale.",
+          "hint": "Arista EOS `show ip route` output looks very similar to Cisco IOS. The same longest-prefix match (LPM) logic applies across all three vendors — the most specific prefix wins. If you understand the binary AND operation, you can predict which route will be selected before running any command.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Binary AND subnet calculations correct",
+            "description": "Notes show full binary AND for all 3 practice problems with network addresses identified. Arista EOS `show ip route <address>` and `show ip route summary` commands documented."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

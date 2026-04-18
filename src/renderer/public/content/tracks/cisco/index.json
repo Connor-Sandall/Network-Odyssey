@@ -1,0 +1,81 @@
+{
+  "id": "cisco",
+  "orderIndex": 1,
+  "title": "Network Engineering",
+  "subtitle": "CCNA to CCNP — Concept-First, Vendor-Flexible",
+  "description": "Build the Pantheon Technologies network from a blank canvas to a full enterprise. Every module teaches networking concepts first — then you apply them in Cisco IOS, Juniper Junos, or Arista EOS. The curriculum covers all topics tested on CCNA, CCNP ENCORE, CCNP ENARSI, JNCIA, and JNCIP-ENT.",
+  "color": "#0070AD",
+  "vendorSwitching": true,
+  "supportedVendors": ["cisco", "juniper", "arista"],
+  "modules": [
+    {
+      "id": "networking-foundations",
+      "orderIndex": 1,
+      "title": "Networking Foundations",
+      "description": "OSI model, TCP/IP model, binary math, IP addressing, VLSM subnetting, network device roles, cabling, and your first live device configuration.",
+      "cardDescription": "Before you can build, you need to understand. This module covers the mental models every network engineer relies on daily — then puts them to work in your first Pantheon lab.",
+      "projectCount": 8,
+      "totalXP": 1200,
+      "PantheonStartState": "Day 0 — R1, SW1, SW2, SW3 powered on with zero configuration.",
+      "PantheonEndState": "Day 1 — R1 fully configured with IPs, loopback, and SSH. All devices named. Ready for VLAN work."
+    },
+    {
+      "id": "lan-fundamentals",
+      "orderIndex": 2,
+      "title": "LAN Fundamentals",
+      "description": "Ethernet frame structure, MAC address learning, VLANs, 802.1Q trunking, Spanning Tree Protocol, RSTP, and EtherChannel.",
+      "cardDescription": "Take the Pantheon switches from unmanaged to a production-grade campus LAN. Master VLANs, trunk links, STP tuning, and port aggregation.",
+      "projectCount": 8,
+      "totalXP": 1750,
+      "PantheonStartState": "Day 1 — R1 configured, switches named but with flat Layer 2.",
+      "PantheonEndState": "Day 2 — Three-switch campus with segmented VLANs, tuned STP, and redundant uplinks via EtherChannel."
+    },
+    {
+      "id": "router-basics",
+      "orderIndex": 3,
+      "title": "Router Basics",
+      "description": "Router-on-a-stick inter-VLAN routing, static routes, default routes, route summarization, floating static failover, and NAT.",
+      "cardDescription": "Bring R1 fully online as Pantheon's gateway. Configure inter-VLAN routing, build a static routing table, and send your first packet to the internet.",
+      "projectCount": 7,
+      "totalXP": 1750,
+      "PantheonStartState": "Day 2 — VLANs running on switches, but no inter-VLAN routing yet.",
+      "PantheonEndState": "Day 3 — R1 routing between all VLANs, static default route to ISP, NAT overload active."
+    },
+    {
+      "id": "wireless-fundamentals",
+      "orderIndex": 4,
+      "title": "Wireless Fundamentals",
+      "description": "RF fundamentals, 802.11 standards (a/b/g/n/ac/ax), BSS and ESS architecture, channel selection, SSID design, WPA3 security, and basic WLAN controller concepts.",
+      "cardDescription": "Add wireless coverage to the Pantheon campus. Understand RF propagation, configure SSIDs, and secure the WLAN using WPA3 enterprise authentication.",
+      "projectCount": 6,
+      "totalXP": 1400,
+      "comingSoon": true,
+      "PantheonStartState": "Day 3 — Wired Pantheon fully routed.",
+      "PantheonEndState": "Day 3+ — Wireless access points added, SSID per VLAN, WPA3 secured."
+    },
+    {
+      "id": "virtual-switching",
+      "orderIndex": 5,
+      "title": "Virtual Switching",
+      "description": "Linux bridges, Open vSwitch (OVS), VxLAN overlays, EVPN control plane, and SDN concepts.",
+      "cardDescription": "Extend the Pantheon network into virtual infrastructure. Configure OVS for VM connectivity, build VxLAN tunnels, and understand how software-defined networking works in practice.",
+      "projectCount": 6,
+      "totalXP": 1600,
+      "comingSoon": true,
+      "PantheonStartState": "Day 3 — Physical Pantheon network complete.",
+      "PantheonEndState": "Virtualized — VM segments bridged to physical VLANs via OVS and VxLAN."
+    },
+    {
+      "id": "ospf",
+      "orderIndex": 6,
+      "title": "OSPF",
+      "description": "OSPF fundamentals, LSA types, multi-area design, DR/BDR election, route summarization, authentication, and OSPF troubleshooting.",
+      "cardDescription": "Replace Pantheon's static routes with OSPF. Design a multi-area topology, tune DR elections, and validate convergence after link failures.",
+      "projectCount": 8,
+      "totalXP": 2200,
+      "comingSoon": true,
+      "PantheonStartState": "Day 3 — Static routing in place.",
+      "PantheonEndState": "Day 4 — Dynamic OSPF routing across all Pantheon sites."
+    }
+  ]
+}

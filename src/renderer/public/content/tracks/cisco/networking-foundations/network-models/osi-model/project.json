@@ -1,0 +1,259 @@
+{
+  "id": "cisco/networking-foundations/network-models/osi-model",
+  "title": "The OSI Model",
+  "difficulty": "easy",
+  "xpReward": 100,
+  "track": "cisco",
+  "topology": {
+    "startingState": "Pantheon Day 0 — R1 and SW1 are powered on in GNS3 but have zero configuration",
+    "endingState": "No configuration changes — conceptual understanding of OSI layers verified against live device output",
+    "diagramRef": null,
+    "devices": ["R1"]
+  },
+  "emulationSoftware": "Either",
+  "scenario": "You just joined Pantheon Technologies as the new network admin. On your first day, your manager hands you a network diagram and says 'nothing is configured yet — you're building this from scratch.' Before you touch a single command, you need to understand the framework that every protocol, every device, and every troubleshooting conversation will reference. The OSI model is that framework.",
+  "objective": "Learn the 7 OSI layers, map real protocols to each layer, trace a ping through the stack, and verify your understanding by reading live interface output on R1 in GNS3.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Memorize the 7 OSI layers.** The OSI (Open Systems Interconnection) model defines 7 layers that describe how data travels from one device to another. From bottom to top:\n\n| Layer | Number | Name |\n|-------|--------|------|\n| Physical | 1 | Cables, signals, bits |\n| Data Link | 2 | MAC addresses, frames, switches |\n| Network | 3 | IP addresses, packets, routers |\n| Transport | 4 | TCP/UDP, segments, ports |\n| Session | 5 | Session setup and teardown |\n| Presentation | 6 | Encryption, encoding, compression |\n| Application | 7 | User-facing protocols: HTTP, DNS, SSH |\n\nUse the mnemonic **\"Please Do Not Throw Sausage Pizza Away\"** (Physical, Data Link, Network, Transport, Session, Presentation, Application). Write the 7 layers from memory, in order, without looking. Repeat until you can do it in under 20 seconds.",
+      "hint": "The mnemonic works bottom-to-top (L1 to L7). If you're reciting top-to-bottom (Application first), reverse it: 'All People Seem To Need Data Processing.'",
+      "validation": {
+        "type": "manual_check",
+        "value": "7 layers recited in order",
+        "description": "Write the 7 OSI layers from memory in correct order (Physical through Application) without referencing notes."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Map real protocols to OSI layers.** Every protocol you will work with at Pantheon lives at a specific OSI layer. Knowing which layer a protocol operates at tells you where to look when it breaks.\n\nComplete this table in your notes:\n\n| Protocol | OSI Layer | Why |\n|----------|-----------|-----|\n| Ethernet | Layer 2 | Uses MAC addresses to deliver frames on a local network |\n| IP (IPv4/IPv6) | Layer 3 | Uses IP addresses to route packets between networks |\n| TCP | Layer 4 | Provides reliable, ordered delivery using port numbers |\n| UDP | Layer 4 | Provides fast, connectionless delivery using port numbers |\n| ICMP (ping) | Layer 3 | Carried directly inside IP packets, no port number |\n| HTTP / HTTPS | Layer 7 | Application protocol used by web browsers |\n| DNS | Layer 7 | Application protocol that resolves names to IP addresses |\n| SSH | Layer 7 | Application protocol for encrypted remote access |\n| ARP | Layer 2 | Resolves IP addresses to MAC addresses on a local segment |\n| STP (Spanning Tree) | Layer 2 | Loop prevention between switches |\n\nNow add 5 more protocols you already know (from gaming, browsing, or prior study) and identify their OSI layers. Look them up if needed.",
+      "hint": "ICMP trips up a lot of people — it has no port number and sits at Layer 3, not Layer 4. ARP is another common mistake: it deals with MAC addresses so it belongs at Layer 2, even though it resolves IP addresses.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Protocol-to-layer table complete",
+        "description": "Table in notes lists at least 15 protocols with correct OSI layer assignments and a one-line reason for each."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Trace a ping through the OSI stack.** When PC1 at Pantheon pings PC2, here is exactly what happens at each layer. Read through this trace carefully and then reconstruct it from memory.\n\n**Sending side (PC1):**\n- **L7 Application:** The user runs `ping 192.168.10.20`. The OS generates an ICMP Echo Request message.\n- **L3 Network:** The IP layer adds a header containing Source IP (192.168.10.10), Destination IP (192.168.10.20), protocol field = 1 (ICMP), and TTL. This creates a *packet*.\n- **L2 Data Link:** The Ethernet layer wraps the packet in a frame containing PC1's source MAC and the destination MAC (resolved via ARP if needed). This creates a *frame*.\n- **L1 Physical:** The frame is converted to electrical signals (voltage changes) or light pulses and transmitted over the wire.\n\n**Receiving side (PC2):**\n- **L1:** Signals received and converted back to bits.\n- **L2:** Ethernet frame is checked — if the destination MAC matches, the frame is accepted and the Ethernet header is stripped.\n- **L3:** IP header is checked — if the destination IP matches, the packet is accepted and the IP header is stripped.\n- **L7:** ICMP Echo Request is processed and an ICMP Echo Reply is generated. The same process repeats in reverse back to PC1.\n\nNote: There is no L4 involvement in a plain ping — ICMP is encapsulated directly in IP with no TCP or UDP header. There is also no L5 or L6 for ICMP.\n\nIn your notes, draw this as a vertical stack diagram showing the data unit name at each layer (bits → frame → packet → ICMP message) for both the send and receive sides.",
+      "hint": "Students often add TCP or UDP to the ping trace because they associate 'network traffic' with Layer 4. ICMP does not use ports and bypasses Layer 4 entirely — it lives at Layer 3.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Ping OSI trace drawn",
+        "description": "Notes show a labeled OSI stack diagram tracing a ping from PC1 to PC2, with correct data unit names (bits, frame, packet) and correct layer assignments for each header added/removed."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Understand encapsulation and de-encapsulation.** As data moves down the OSI stack on the sending side, each layer *adds its own header* (and sometimes a trailer). This is called **encapsulation**. On the receiving side, each layer *strips its header*. This is called **de-encapsulation**.\n\nEncapsulation chain:\n```\nApplication data  →  Data\nTransport adds header  →  Segment (TCP) or Datagram (UDP)\nNetwork adds IP header  →  Packet\nData Link adds Ethernet header + trailer  →  Frame\nPhysical converts to signals  →  Bits\n```\n\nKey insight: **lower layers don't look inside the payload**. The Ethernet layer sees an IP packet as just raw bytes. The IP layer sees a TCP segment as just raw bytes. This layering is what lets you run any application protocol over any transport protocol over any network protocol — they're independently replaceable.\n\nPractice exercise: A user at Pantheon opens a browser and loads an internal webpage at 192.168.10.100. List every header that gets added as the HTTP GET request travels from the browser down to the wire:\n1. HTTP GET request (L7 data)\n2. TCP header added (L4) — includes source port (random high port), destination port 80\n3. IP header added (L3) — source IP of PC, destination IP 192.168.10.100\n4. Ethernet header added (L2) — source MAC of PC, destination MAC of the default gateway\n5. Transmitted as bits (L1)\n\nWrite the reverse de-encapsulation sequence (what the web server does when it receives this frame) in your notes.",
+      "hint": "A common misconception: the destination MAC in the Ethernet frame is NOT the web server's MAC unless the server is on the same subnet. If the server is on a different VLAN, the destination MAC is the router (default gateway) MAC. The router de-encapsulates at L2, then re-encapsulates with a new L2 header for the next hop.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Encapsulation chain documented",
+        "description": "Notes show full encapsulation chain for an HTTP request (5 steps, L7 to L1) and the reverse de-encapsulation chain on the server side, with header names and layer numbers labeled."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Identify OSI layers in a real device output.** Open your Pantheon GNS3 project and start R1. Open the R1 console. Run the following command:\n\n```\nshow interfaces GigabitEthernet0/0\n```\n\nYou will see output similar to:\n```\nGigabitEthernet0/0 is up, line protocol is up\n  Hardware is iGbE, address is 0c:00:ab:cd:ef:01 (bia 0c:00:ab:cd:ef:01)\n  Internet address is not set\n  MTU 1500 bytes, BW 1000000 Kbit/sec, DLY 10 usec,\n     reliability 255/255, txload 1/255, rxload 1/255\n  Encapsulation ARPA, loopback not set\n  Keepalive set (10 sec)\n  Full Duplex, 1000Mbps, media type is RJ45\n  ...\n  5 minute input rate 0 bits/sec, 0 packets/sec\n  5 minute output rate 0 bits/sec, 0 packets/sec\n```\n\nNow map each piece of output to its OSI layer in your notes:\n\n| Output field | OSI Layer | Why |\n|---|---|---|\n| `GigabitEthernet0/0 is up` | Layer 1 | Physical link status — is there a cable signal? |\n| `line protocol is up` | Layer 2 | Data Link protocol is active — frames can be exchanged |\n| `address is 0c:00:ab:cd:ef:01` | Layer 2 | MAC address — Data Link identifier |\n| `Internet address is not set` | Layer 3 | No IP address configured yet — that's our Day 1 task |\n| `Full Duplex, 1000Mbps` | Layer 1 | Physical transmission speed and mode |\n| `MTU 1500 bytes` | Layer 2 | Maximum frame payload size |\n| `Encapsulation ARPA` | Layer 2 | Ethernet II framing type |\n\nAlso run [[c]]show ip interface brief[[/c]] and [[c]]show interfaces status[[/c]]. These are the three most common Layer 1/2/3 verification commands you will use throughout the entire Pantheon build.",
+      "hint": "If R1 shows 'GigabitEthernet0/0 is administratively down', the interface has been shut down with the `shutdown` command. On a brand-new GNS3 router, interfaces start administratively down by default. This is a Layer 1 physical layer condition controlled by software — you will fix this in a later project using `no shutdown`.",
+      "validation": {
+        "type": "manual_check",
+        "value": "show interfaces output analyzed",
+        "description": "Notes show `show interfaces GigabitEthernet0/0` output from R1 with each field annotated by OSI layer number and name. At least 6 fields are correctly labeled."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "You just joined Pantheon Technologies as the new network admin. On your first day, your manager hands you a network diagram and says 'nothing is configured yet — you're building this from scratch.' Before you touch a single command, you need to understand the framework that every protocol, every device, and every Cisco troubleshooting conversation will reference. The OSI model is that framework, and Cisco IOS commands map directly to its layers.",
+      "objective": "Learn the 7 OSI layers, map real protocols to each layer, trace a ping through the stack, and verify your understanding using Cisco IOS show commands on R1 in GNS3.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Memorize the 7 OSI layers.** The OSI (Open Systems Interconnection) model defines 7 layers that describe how data travels from one device to another. From bottom to top:\n\n| Layer | Number | Name |\n|-------|--------|------|\n| Physical | 1 | Cables, signals, bits |\n| Data Link | 2 | MAC addresses, frames, switches |\n| Network | 3 | IP addresses, packets, routers |\n| Transport | 4 | TCP/UDP, segments, ports |\n| Session | 5 | Session setup and teardown |\n| Presentation | 6 | Encryption, encoding, compression |\n| Application | 7 | User-facing protocols: HTTP, DNS, SSH |\n\nUse the mnemonic **\"Please Do Not Throw Sausage Pizza Away\"** (Physical, Data Link, Network, Transport, Session, Presentation, Application). Write the 7 layers from memory, in order, without looking. Repeat until you can do it in under 20 seconds.",
+          "hint": "The mnemonic works bottom-to-top (L1 to L7). If you're reciting top-to-bottom (Application first), reverse it: 'All People Seem To Need Data Processing.'",
+          "validation": {
+            "type": "manual_check",
+            "value": "7 layers recited in order",
+            "description": "Write the 7 OSI layers from memory in correct order (Physical through Application) without referencing notes."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Map real protocols to OSI layers.** Every protocol you will work with at Pantheon lives at a specific OSI layer. Knowing which layer a protocol operates at tells you where to look when it breaks.\n\nComplete this table in your notes:\n\n| Protocol | OSI Layer | Why |\n|----------|-----------|-----|\n| Ethernet | Layer 2 | Uses MAC addresses to deliver frames on a local network |\n| IP (IPv4/IPv6) | Layer 3 | Uses IP addresses to route packets between networks |\n| TCP | Layer 4 | Provides reliable, ordered delivery using port numbers |\n| UDP | Layer 4 | Provides fast, connectionless delivery using port numbers |\n| ICMP (ping) | Layer 3 | Carried directly inside IP packets, no port number |\n| HTTP / HTTPS | Layer 7 | Application protocol used by web browsers |\n| DNS | Layer 7 | Application protocol that resolves names to IP addresses |\n| SSH | Layer 7 | Application protocol for encrypted remote access |\n| ARP | Layer 2 | Resolves IP addresses to MAC addresses on a local segment |\n| STP (Spanning Tree) | Layer 2 | Loop prevention between switches |\n\nAdd 5 more protocols you already know and identify their OSI layers.",
+          "hint": "ICMP trips up a lot of people — it has no port number and sits at Layer 3, not Layer 4. ARP is another common mistake: it deals with MAC addresses so it belongs at Layer 2, even though it resolves IP addresses.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Protocol-to-layer table complete",
+            "description": "Table in notes lists at least 15 protocols with correct OSI layer assignments and a one-line reason for each."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Trace a ping through the OSI stack.** When PC1 at Pantheon pings PC2, here is exactly what happens at each layer. Read through this trace carefully and then reconstruct it from memory.\n\n**Sending side (PC1):**\n- **L7 Application:** The user runs `ping 192.168.10.20`. The OS generates an ICMP Echo Request message.\n- **L3 Network:** The IP layer adds a header: Source IP (192.168.10.10), Destination IP (192.168.10.20), protocol field = 1 (ICMP), TTL. This creates a *packet*.\n- **L2 Data Link:** Ethernet wraps the packet in a frame: source MAC, destination MAC (resolved via ARP). This creates a *frame*.\n- **L1 Physical:** The frame is converted to electrical signals and transmitted.\n\n**Receiving side (PC2):**\n- **L1:** Signals received and converted back to bits.\n- **L2:** Destination MAC matches — frame accepted, Ethernet header stripped.\n- **L3:** Destination IP matches — packet accepted, IP header stripped.\n- **L7:** ICMP Echo Request processed, Echo Reply generated and sent back.\n\nNote: No L4, L5, or L6 involvement in a plain ping.\n\nDraw this as a vertical stack diagram in your notes.",
+          "hint": "Students often add TCP or UDP to the ping trace. ICMP does not use ports and bypasses Layer 4 entirely — it lives at Layer 3.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Ping OSI trace drawn",
+            "description": "Notes show a labeled OSI stack diagram tracing a ping from PC1 to PC2, with correct data unit names (bits, frame, packet) and correct layer assignments."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Understand encapsulation and de-encapsulation.** As data moves down the OSI stack on the sending side, each layer adds its own header. This is called **encapsulation**. On the receiving side, each layer strips its header — **de-encapsulation**.\n\nEncapsulation chain:\n```\nApplication data  →  Data\nTransport adds header  →  Segment (TCP) or Datagram (UDP)\nNetwork adds IP header  →  Packet\nData Link adds Ethernet header + FCS trailer  →  Frame\nPhysical converts to signals  →  Bits\n```\n\nPractice: A user opens a browser and loads an internal page at 192.168.10.100. List every header added as the HTTP GET request travels from browser to wire:\n1. HTTP GET request (L7 data)\n2. TCP header added (L4) — source port (random), destination port 80\n3. IP header added (L3) — source IP of PC, destination IP 192.168.10.100\n4. Ethernet header added (L2) — source MAC of PC, destination MAC of default gateway\n5. Transmitted as bits (L1)\n\nWrite the reverse de-encapsulation sequence for the web server in your notes.",
+          "hint": "The destination MAC in the Ethernet frame is the router (default gateway) MAC when the destination is on a different subnet — not the web server's MAC. The router strips and re-adds the Ethernet header at each hop.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Encapsulation chain documented",
+            "description": "Notes show full encapsulation chain for an HTTP request (L7 to L1) and the reverse de-encapsulation sequence on the server side, with header names and layer numbers labeled."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Identify OSI layers in Cisco IOS output.** Open your Pantheon GNS3 project and start R1. Open the R1 console and run:\n\n```\nshow interfaces GigabitEthernet0/0\n```\n\nMap each field in the output to its OSI layer:\n\n| Output field | OSI Layer | Why |\n|---|---|---|\n| `GigabitEthernet0/0 is up` | Layer 1 | Physical link status — cable signal present |\n| `line protocol is up` | Layer 2 | Data Link is active — frames can be exchanged |\n| `address is 0c:00:ab:cd:ef:01` | Layer 2 | MAC address — Data Link identifier |\n| `Internet address is not set` | Layer 3 | No IP address configured yet |\n| `Full Duplex, 1000Mbps` | Layer 1 | Physical speed and duplex mode |\n| `MTU 1500 bytes` | Layer 2 | Maximum Ethernet frame payload |\n| `Encapsulation ARPA` | Layer 2 | Ethernet II framing type |\n\nAlso run these two additional commands and note which OSI layers each one targets:\n- [[c]]show ip interface brief[[/c]] — shows L1 status, L2 status, and L3 address for all interfaces at once\n- [[c]]show interfaces status[[/c]] — shows L1 speed/duplex and L2 VLAN for switch ports\n\nThese three commands are your primary Layer 1/2/3 verification tools for the entire Pantheon build.",
+          "hint": "If R1 shows 'GigabitEthernet0/0 is administratively down', the interface has been shut with the `shutdown` command (the default on IOS routers). This is a software-controlled Layer 1 condition. You will fix this in a later project using `no shutdown`.",
+          "validation": {
+            "type": "manual_check",
+            "value": "show interfaces output analyzed",
+            "description": "Notes show `show interfaces GigabitEthernet0/0` output from R1 with at least 6 fields correctly annotated by OSI layer number and name."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "You just joined Pantheon Technologies as the new network admin. Before configuring a single Junos command, you need to understand the OSI model — the framework that every protocol, every Juniper feature, and every troubleshooting workflow is built on. Juniper's operational mode commands map cleanly onto OSI layers, making the model immediately practical.",
+      "objective": "Learn the 7 OSI layers, map real protocols to each layer, trace a ping through the stack, and verify your understanding using Juniper Junos show commands on R1 in GNS3.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Memorize the 7 OSI layers.** The OSI (Open Systems Interconnection) model defines 7 layers that describe how data travels from one device to another. From bottom to top:\n\n| Layer | Number | Name |\n|-------|--------|------|\n| Physical | 1 | Cables, signals, bits |\n| Data Link | 2 | MAC addresses, frames, switches |\n| Network | 3 | IP addresses, packets, routers |\n| Transport | 4 | TCP/UDP, segments, ports |\n| Session | 5 | Session setup and teardown |\n| Presentation | 6 | Encryption, encoding, compression |\n| Application | 7 | User-facing protocols: HTTP, DNS, SSH |\n\nUse the mnemonic **\"Please Do Not Throw Sausage Pizza Away\"**. Write the 7 layers from memory, in order, without looking.",
+          "hint": "The mnemonic works bottom-to-top (L1 to L7). If you're reciting top-to-bottom, reverse it: 'All People Seem To Need Data Processing.'",
+          "validation": {
+            "type": "manual_check",
+            "value": "7 layers recited in order",
+            "description": "Write the 7 OSI layers from memory in correct order without referencing notes."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Map real protocols to OSI layers.** Complete this table in your notes:\n\n| Protocol | OSI Layer | Why |\n|----------|-----------|-----|\n| Ethernet | Layer 2 | MAC addresses, frames |\n| IP (IPv4/IPv6) | Layer 3 | Routing between networks |\n| TCP | Layer 4 | Reliable delivery, ports |\n| UDP | Layer 4 | Fast, connectionless, ports |\n| ICMP (ping) | Layer 3 | Inside IP, no port number |\n| HTTP / HTTPS | Layer 7 | Web application protocol |\n| DNS | Layer 7 | Name resolution |\n| SSH | Layer 7 | Encrypted remote access |\n| ARP | Layer 2 | IP-to-MAC resolution |\n| LLDP | Layer 2 | Neighbor discovery (Juniper uses LLDP natively) |\n\nAdd 5 more protocols and identify their OSI layers.",
+          "hint": "ICMP has no port number — it sits at Layer 3, not Layer 4. Juniper devices use LLDP (Link Layer Discovery Protocol) for neighbor discovery — that is a Layer 2 protocol.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Protocol-to-layer table complete",
+            "description": "Table lists at least 15 protocols with correct OSI layer assignments."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Trace a ping through the OSI stack.** When PC1 pings PC2 through a Juniper router, here is what happens at each layer:\n\n**Sending side (PC1):**\n- **L7:** OS generates ICMP Echo Request\n- **L3:** IP header added (src/dst IP, protocol=1, TTL)\n- **L2:** Ethernet frame added (src/dst MAC via ARP)\n- **L1:** Signals transmitted\n\n**Receiving side (PC2):**\n- **L1 → L2 → L3 → L7:** Headers stripped in reverse; ICMP Echo Reply generated\n\nJuniper Junos note: When you run `ping 192.168.10.20` from a Juniper router CLI, Junos sends ICMP from the routing engine — the same L3/L1 process, just sourced from the router itself.\n\nDraw this as a vertical stack diagram in your notes.",
+          "hint": "ICMP does not use TCP or UDP. There is no Layer 4 involvement in a plain ping.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Ping OSI trace drawn",
+            "description": "Notes show a labeled OSI stack diagram tracing a ping with correct data unit names and layer assignments."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Understand encapsulation and de-encapsulation.** As data moves down the OSI stack, each layer adds its own header (encapsulation). Each layer on the receiving side strips its header (de-encapsulation).\n\nEncapsulation chain:\n```\nApplication data  →  Data\nTransport adds header  →  Segment (TCP) or Datagram (UDP)\nNetwork adds IP header  →  Packet\nData Link adds Ethernet header + FCS trailer  →  Frame\nPhysical converts to signals  →  Bits\n```\n\nJuniper perspective: Junos processes this at the Packet Forwarding Engine (PFE) for forwarded traffic and the Routing Engine (RE) for locally-generated traffic. Both follow the same OSI encapsulation model.\n\nPractice: List every header added as an HTTP GET request travels from a PC through a Juniper router to a server on a different subnet.",
+          "hint": "When traffic crosses a router, the Layer 2 Ethernet header is stripped and a new one is added for the next hop. The Layer 3 IP header is preserved (with TTL decremented). This is the core difference between L2 switching and L3 routing.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Encapsulation chain documented",
+            "description": "Notes show full encapsulation chain (L7 to L1) and de-encapsulation for an HTTP request crossing a router."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Identify OSI layers in Junos output.** Open your Pantheon GNS3 project with a Juniper vMX or vSRX. Connect to R1 and run:\n\n```\nshow interfaces ge-0/0/0\n```\n\nAlso run:\n```\nshow interfaces ge-0/0/0 | grep \"Hardware address\"\nshow interfaces terse\n```\n\nMap each field to its OSI layer:\n\n| Output field | OSI Layer |\n|---|---|\n| `Physical link is Up` | Layer 1 — physical signal present |\n| `Hardware address: 00:50:56:ab:cd:ef` | Layer 2 — MAC address |\n| `Protocol inet` (if configured) | Layer 3 — IP address on the interface |\n| `Speed: 1000mbps` | Layer 1 — physical speed |\n| `Link-level type: Ethernet` | Layer 2 — framing type |\n| `MTU: 1514` | Layer 2 — max frame size |\n\n`show interfaces terse` is the Junos equivalent of Cisco's `show ip interface brief` — it shows L1 status and L3 address for all interfaces in a compact table.",
+          "hint": "Junos interface names follow the format `ge-0/0/0` (type-FPC/PIC/port). On vMX in GNS3, interfaces may be `ge-0/0/0` through `ge-0/0/9`. If the interface shows 'down', it may need to be enabled with `set interfaces ge-0/0/0 enable` in configuration mode.",
+          "validation": {
+            "type": "manual_check",
+            "value": "show interfaces output analyzed",
+            "description": "Notes show `show interfaces ge-0/0/0` output with at least 5 fields correctly annotated by OSI layer."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "You just joined Pantheon Technologies as the new network admin. Before configuring a single EOS command, you need to understand the OSI model — the framework every network engineer uses to reason about protocols and troubleshoot problems. Arista EOS is closely modeled on Cisco IOS syntax, so the same show commands apply here.",
+      "objective": "Learn the 7 OSI layers, map real protocols to each layer, trace a ping through the stack, and verify your understanding using Arista EOS show commands on R1 in GNS3.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Memorize the 7 OSI layers.** The OSI (Open Systems Interconnection) model defines 7 layers that describe how data travels from one device to another. From bottom to top:\n\n| Layer | Number | Name |\n|-------|--------|------|\n| Physical | 1 | Cables, signals, bits |\n| Data Link | 2 | MAC addresses, frames, switches |\n| Network | 3 | IP addresses, packets, routers |\n| Transport | 4 | TCP/UDP, segments, ports |\n| Session | 5 | Session setup and teardown |\n| Presentation | 6 | Encryption, encoding, compression |\n| Application | 7 | User-facing protocols: HTTP, DNS, SSH |\n\nUse the mnemonic **\"Please Do Not Throw Sausage Pizza Away\"**. Write the 7 layers from memory, in order, without looking.",
+          "hint": "The mnemonic works bottom-to-top (L1 to L7). Reverse it for top-to-bottom: 'All People Seem To Need Data Processing.'",
+          "validation": {
+            "type": "manual_check",
+            "value": "7 layers recited in order",
+            "description": "Write the 7 OSI layers from memory in correct order without referencing notes."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Map real protocols to OSI layers.** Complete this table in your notes:\n\n| Protocol | OSI Layer | Why |\n|----------|-----------|-----|\n| Ethernet | Layer 2 | MAC addresses, frames |\n| IP (IPv4/IPv6) | Layer 3 | Routing between networks |\n| TCP | Layer 4 | Reliable delivery, ports |\n| UDP | Layer 4 | Fast, connectionless, ports |\n| ICMP (ping) | Layer 3 | Inside IP, no port number |\n| HTTP / HTTPS | Layer 7 | Web application protocol |\n| DNS | Layer 7 | Name resolution |\n| SSH | Layer 7 | Encrypted remote access |\n| ARP | Layer 2 | IP-to-MAC resolution |\n| LLDP | Layer 2 | Neighbor discovery (Arista uses LLDP by default) |\n\nAdd 5 more protocols and identify their OSI layers.",
+          "hint": "ICMP has no port number — it sits at Layer 3, not Layer 4. Arista EOS enables LLDP by default on all ports — that is a Layer 2 protocol you will see when you run `show lldp neighbors`.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Protocol-to-layer table complete",
+            "description": "Table lists at least 15 protocols with correct OSI layer assignments."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Trace a ping through the OSI stack.** When PC1 pings PC2, here is what happens at each layer:\n\n**Sending side (PC1):**\n- **L7:** OS generates ICMP Echo Request\n- **L3:** IP header added (src/dst IP, protocol=1, TTL)\n- **L2:** Ethernet frame added (src/dst MAC via ARP)\n- **L1:** Signals transmitted\n\n**Receiving side (PC2):**\n- **L1 → L2 → L3 → L7:** Headers stripped in reverse; ICMP Echo Reply generated and sent back\n\nNote: No L4, L5, or L6 involvement in a plain ping.\n\nDraw this as a vertical stack diagram in your notes.",
+          "hint": "ICMP does not use TCP or UDP. There is no Layer 4 involvement in a plain ping.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Ping OSI trace drawn",
+            "description": "Notes show a labeled OSI stack diagram tracing a ping with correct data unit names and layer assignments."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Understand encapsulation and de-encapsulation.** As data moves down the OSI stack, each layer adds its own header (encapsulation). Each layer on the receiving side strips its header (de-encapsulation).\n\nEncapsulation chain:\n```\nApplication data  →  Data\nTransport adds header  →  Segment (TCP) or Datagram (UDP)\nNetwork adds IP header  →  Packet\nData Link adds Ethernet header + FCS trailer  →  Frame\nPhysical converts to signals  →  Bits\n```\n\nPractice: List every header added as an HTTP GET request travels from a Pantheon PC to a server on a different VLAN through R1.\n\nNote: The destination MAC in the Ethernet frame for inter-VLAN traffic is R1's MAC address (the default gateway), not the server's MAC. R1 strips the L2 header and adds a new one for the next hop.",
+          "hint": "When traffic crosses a router, the Layer 2 Ethernet header is stripped and replaced for the next segment. The Layer 3 IP header persists (with TTL decremented). This is the fundamental difference between a switch and a router.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Encapsulation chain documented",
+            "description": "Notes show full encapsulation chain (L7 to L1) and de-encapsulation for an HTTP request crossing R1."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Identify OSI layers in Arista EOS output.** Open your Pantheon GNS3 project with an Arista vEOS router. Connect to R1 and run:\n\n```\nshow interfaces Ethernet1\n```\n\nMap each field to its OSI layer:\n\n| Output field | OSI Layer |\n|---|---|\n| `Ethernet1 is up` | Layer 1 — physical link up |\n| `line protocol is up` | Layer 2 — Data Link active |\n| `Hardware is Ethernet, address is 001c.7300.0001` | Layer 2 — MAC address |\n| `Internet address is not set` | Layer 3 — no IP configured yet |\n| `Full-duplex, 1Gb/s` | Layer 1 — physical speed/duplex |\n| `MTU 9214 bytes` | Layer 2 — Arista default MTU (jumbo frames supported) |\n\nAlso run these commands and note which layers each targets:\n- [[c]]show interfaces status[[/c]] — L1 speed/duplex, L2 VLAN\n- [[c]]show ip interface brief[[/c]] — L1 status, L2 status, L3 address\n\nNote: Arista EOS default MTU is 9214 bytes (jumbo frames enabled by default), unlike Cisco IOS which defaults to 1500 bytes. This is a Layer 2 difference with implications for Data Center networking.",
+          "hint": "If Ethernet1 shows 'notconnect' in `show interfaces status`, the GNS3 link between devices is not connected. Check your GNS3 topology — the cable between R1 and the next device may not be drawn.",
+          "validation": {
+            "type": "manual_check",
+            "value": "show interfaces output analyzed",
+            "description": "Notes show `show interfaces Ethernet1` output from R1 with at least 5 fields correctly annotated by OSI layer number and name."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

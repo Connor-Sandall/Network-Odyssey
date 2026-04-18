@@ -1,0 +1,9 @@
+{
+  "id": "juniper",
+  "orderIndex": 2,
+  "title": "Juniper Path",
+  "description": "Learn Junos OS for routing, switching, and security.",
+  "color": "#84B135",
+  "comingSoon": true,
+  "modules": []
+}

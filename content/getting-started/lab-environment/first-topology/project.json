@@ -1,0 +1,259 @@
+{
+  "id": "getting-started/lab-environment/first-topology",
+  "title": "Build Your First Topology",
+  "difficulty": "easy",
+  "xpReward": 100,
+  "track": "getting-started",
+  "topology": {
+    "startingState": "GNS3 is installed and device images are configured. No network topology exists yet.",
+    "endingState": "A practice topology with one router, two switches, and two PCs is wired and running. Basic connectivity is verified between hosts.",
+    "diagramRef": null,
+    "devices": ["R1 (IOSv)", "SW1 (IOSvL2)", "SW2 (IOSvL2)", "PC1 (VPCS)", "PC2 (VPCS)"]
+  },
+  "emulationSoftware": "GNS3",
+  "scenario": "Before you start wiring up the full Pantheon Technologies lab, you need to know how GNS3 works — how to place devices, draw links, boot them, and reach their consoles. This practice topology is your shakedown run: a small network with no real config, just enough to confirm you can navigate GNS3 and verify basic layer 1 and layer 2 operation before the stakes get higher.",
+  "objective": "Build a five-device practice topology in GNS3, wire the devices according to a defined scheme, boot everything, and verify IP connectivity between two VPCS hosts through the switch layer.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Create a new GNS3 project.** Launch GNS3 and confirm the GNS3 VM is running (green VM icon in the status bar). Go to **File > New blank project**. Name the project [[c]]practice-lab[[/c]] and click OK. The canvas will open. Take a moment to identify the panels you'll use:\n\n- **Left panel — Browse Appliances**: lists Routers, Switches, End Devices, etc.\n- **Top toolbar**: the device icons for filtering (router icon, switch icon, end device icon)\n- **Canvas**: the main workspace where you drag and drop devices\n\nClick the **Routers** filter icon in the toolbar to see only router appliances in the left panel.",
+      "hint": "If the GNS3 VM status bar shows red or 'not running', the VM needs to start before you can add QEMU-based devices. Go to GNS3 VM panel (View > GNS3 VM) and click Start.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Project created",
+        "description": "A blank project named 'practice-lab' is open and the GNS3 canvas is visible with the GNS3 VM showing green status."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Add devices to the canvas.** Add the following devices by dragging them from the appliance panel onto the canvas. Name each device as you drop it when the name dialog appears:\n\n1. **1x IOSv** (from Routers) — name it [[c]]R1[[/c]]\n2. **2x IOSvL2** (from Switches) — name them [[c]]SW1[[/c]] and [[c]]SW2[[/c]]\n3. **2x VPCS** (from End Devices) — name them [[c]]PC1[[/c]] and [[c]]PC2[[/c]]\n\nArrange them logically on the canvas: R1 at the top center, SW1 in the middle, SW2 below SW1, PC1 to the lower-left, PC2 to the lower-right. You can drag devices around after placing them by clicking and dragging their icon.",
+      "hint": "VPCS (Virtual PC Simulator) is GNS3's built-in lightweight host — it is not a full Linux VM. You will find it under End Devices in the appliance panel. If you don't see VPCS, make sure the End Devices filter is selected in the toolbar.",
+      "validation": {
+        "type": "manual_check",
+        "value": "All devices placed",
+        "description": "The canvas shows R1, SW1, SW2, PC1, and PC2 with no link lines between them yet."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Wire the devices.** Click the **Add a link** button in the toolbar (it looks like a cable/line). GNS3 will enter link mode — your cursor changes to a crosshair. Click a device to select the first endpoint, then click another device to select the second endpoint. A dialog will appear for each device asking which interface to use. Create the following links:\n\n| From | Interface | To | Interface |\n|------|-----------|----|-----------|\n| R1 | Gi0/0 | SW1 | Gi0/1 |\n| SW1 | Gi0/2 | SW2 | Gi0/1 |\n| SW1 | Gi0/3 | PC1 | eth0 |\n| SW2 | Gi0/2 | PC2 | eth0 |\n\nAfter all links are drawn, click the **Add a link** button again or press **Escape** to exit link mode. Links will appear as grey dashed lines (devices are not started yet).",
+      "hint": "GNS3 interface names are case-sensitive in the dropdown. Look for 'GigabitEthernet0/0' or 'Gi0/0' exactly. If you pick the wrong interface, right-click the link and select Delete, then redraw it.",
+      "validation": {
+        "type": "manual_check",
+        "value": "All links drawn",
+        "description": "Four grey dashed lines connect R1-SW1, SW1-SW2, SW1-PC1, and SW2-PC2. The canvas shows the correct star/tree layout."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Start all devices and open consoles.** Click **Edit > Start all nodes** or press the green **Start** button in the toolbar. GNS3 will begin booting all devices. Watch the device icons change color — grey means stopped, yellow means starting, green means running. Wait approximately 60-90 seconds for R1, SW1, and SW2 to boot (VPCS nodes boot instantly). The link lines will change from dashed grey to solid once the devices are up.\n\nOnce all devices show green icons, open a console on each by right-clicking each device and selecting **Console**. Five terminal windows should open. Verify each reaches a prompt:\n- R1 and switches: [[c]]Router>[[/c]] or [[c]]Switch>[[/c]] (or the device hostname if previously set)\n- PC1 and PC2: a [[c]]PC1>[[/c]] prompt",
+      "hint": "If a device stays yellow for more than 3 minutes, it may have failed to boot. Right-click it and choose 'Stop', then 'Start' again. For IOSv/IOSvL2, make sure RAM allocation meets minimums (512 MB and 768 MB respectively) from the image setup project.",
+      "validation": {
+        "type": "manual_check",
+        "value": "All devices running with console access",
+        "description": "All 5 device icons are green. Five console windows are open. Each shows an interactive CLI prompt."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Verify the topology with basic commands.** Run the following checks:\n\n**On R1** — in the console, type:\n```\nshow interfaces\n```\nVerify that GigabitEthernet0/0 appears in the output.\n\n**On SW1** — type:\n```\nshow interfaces status\n```\nGi0/1 (connected to R1) and Gi0/2 (connected to SW2) and Gi0/3 (connected to PC1) should appear.\n\n**On PC1** — assign an IP address and test connectivity to PC2:\n```\nip 192.168.1.10/24 192.168.1.1\n```\nThen on **PC2**, assign:\n```\nip 192.168.1.11/24 192.168.1.1\n```\nBack on **PC1**, ping PC2:\n```\nping 192.168.1.11\n```\nYou should see replies. This confirms end-to-end layer 2 switching is working through SW1 and SW2.",
+      "hint": "The first ping from a VPCS host may time out as ARP resolves — this is normal. If pings continue to fail after the first packet, check that both PCs are on the same /24 subnet and that the SW1-SW2 link is green (not dashed).",
+      "validation": {
+        "type": "manual_check",
+        "value": "Connectivity confirmed",
+        "description": "ping 192.168.1.11 from PC1 returns at least 4 successful replies. show interfaces on R1 shows GigabitEthernet0/0. show interfaces status on SW1 shows the connected ports."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "Before wiring up the full Pantheon Technologies lab, you need to know how GNS3 works with Cisco devices — how to place IOSv routers and IOSvL2 switches, draw links, boot them, and reach their IOS consoles. This practice topology is your shakedown run before the real Pantheon build begins.",
+      "objective": "Build a five-device practice topology in GNS3 using Cisco IOSv and IOSvL2, wire it, boot it, and verify VPCS-to-VPCS IP connectivity through the switch layer.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Create a new GNS3 project.** Confirm the GNS3 VM is running (green status bar). Go to **File > New blank project**, name it [[c]]practice-lab[[/c]], and click OK. Familiarize yourself with the left appliance panel — click the Routers filter to see your Cisco IOSv template.",
+          "hint": "If the GNS3 VM is not running, go to View > GNS3 VM and click Start before adding QEMU-based Cisco images.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Project created",
+            "description": "Blank project 'practice-lab' is open with the GNS3 VM showing green status."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Add devices to the canvas.** Drag the following onto the canvas and name them:\n1. **1x IOSv** (Routers) — [[c]]R1[[/c]]\n2. **2x IOSvL2** (Switches) — [[c]]SW1[[/c]], [[c]]SW2[[/c]]\n3. **2x VPCS** (End Devices) — [[c]]PC1[[/c]], [[c]]PC2[[/c]]\n\nArrange: R1 at top, SW1 in the middle, SW2 below, PC1 lower-left, PC2 lower-right.",
+          "hint": "VPCS is under End Devices, not Switches. It is a lightweight built-in host — not a full VM.",
+          "validation": {
+            "type": "manual_check",
+            "value": "All devices placed",
+            "description": "R1, SW1, SW2, PC1, and PC2 are all visible on the canvas with no links yet."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Wire the devices.** Use the **Add a link** tool to create these connections:\n\n| From | Interface | To | Interface |\n|------|-----------|----|-----------|\n| R1 | Gi0/0 | SW1 | Gi0/1 |\n| SW1 | Gi0/2 | SW2 | Gi0/1 |\n| SW1 | Gi0/3 | PC1 | eth0 |\n| SW2 | Gi0/2 | PC2 | eth0 |\n\nPress Escape when done drawing links.",
+          "hint": "Interface names are case-sensitive in the GNS3 dropdown. Use Delete on a link and redraw if you pick the wrong interface.",
+          "validation": {
+            "type": "manual_check",
+            "value": "All links drawn",
+            "description": "Four dashed grey lines connect the devices in the specified topology."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Start all devices and open consoles.** Click **Edit > Start all nodes**. Wait 60-90 seconds for Cisco IOS to boot. Once all icons are green, right-click each device and select **Console**. Verify:\n- R1: [[c]]Router>[[/c]] prompt\n- SW1, SW2: [[c]]Switch>[[/c]] prompt\n- PC1, PC2: [[c]]PC1>[[/c]] and [[c]]PC2>[[/c]] prompts",
+          "hint": "IOSv and IOSvL2 take 60-90 seconds to reach a prompt on first boot. Do not assume failure until 3 minutes have passed.",
+          "validation": {
+            "type": "manual_check",
+            "value": "All devices running",
+            "description": "All 5 icons are green. Five consoles are open showing IOS and VPCS prompts."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Verify the topology.** On R1:\n```\nshow interfaces\n```\nVerify GigabitEthernet0/0 appears. On SW1:\n```\nshow interfaces status\n```\nVerify Gi0/1, Gi0/2, Gi0/3 are connected. On PC1:\n```\nip 192.168.1.10/24 192.168.1.1\n```\nOn PC2:\n```\nip 192.168.1.11/24 192.168.1.1\n```\nFrom PC1:\n```\nping 192.168.1.11\n```\nExpect successful replies from PC2.",
+          "hint": "The first VPCS ping may timeout due to ARP — this is normal. Continued failures mean the switch links may not be active.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Connectivity confirmed",
+            "description": "ping 192.168.1.11 from PC1 returns successful replies. IOS show commands return interface data on R1 and SW1."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "Before wiring up the full Pantheon Technologies lab, you need to know how GNS3 works with Juniper devices — how to place vJunos-evolved routers and virtual EX switches, draw links, boot them, and navigate the Junos CLI. This practice topology is your shakedown run before the real Pantheon build begins.",
+      "objective": "Build a five-device practice topology in GNS3 using Juniper vJunos-evolved and vJunos-switch images, wire it, boot it, and verify VPCS-to-VPCS IP connectivity through the switch layer.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Create a new GNS3 project.** Confirm the GNS3 VM is running (green status bar). Go to **File > New blank project**, name it [[c]]practice-lab[[/c]], and click OK. Locate your vJunos-evolved and vJunos-switch templates in the Routers and Switches filter panels.",
+          "hint": "If the GNS3 VM is not running, start it from View > GNS3 VM before adding QEMU-based Juniper images.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Project created",
+            "description": "Blank project 'practice-lab' is open with the GNS3 VM showing green status."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Add devices to the canvas.** Drag the following onto the canvas and name them:\n1. **1x vJunos-evolved** (Routers) — [[c]]R1[[/c]]\n2. **2x vJunos-switch** (Switches) — [[c]]SW1[[/c]], [[c]]SW2[[/c]]\n3. **2x VPCS** (End Devices) — [[c]]PC1[[/c]], [[c]]PC2[[/c]]\n\nArrange: R1 at top, SW1 in the middle, SW2 below, PC1 lower-left, PC2 lower-right.",
+          "hint": "vJunos-evolved and vJunos-switch each need 2 GB RAM. Make sure your host machine has enough memory to run all devices simultaneously before starting them.",
+          "validation": {
+            "type": "manual_check",
+            "value": "All devices placed",
+            "description": "R1, SW1, SW2, PC1, and PC2 are on the canvas with no links."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Wire the devices.** Use **Add a link** to create:\n\n| From | Interface | To | Interface |\n|------|-----------|----|-----------|\n| R1 | ge-0/0/0 | SW1 | ge-0/0/0 |\n| SW1 | ge-0/0/1 | SW2 | ge-0/0/0 |\n| SW1 | ge-0/0/2 | PC1 | eth0 |\n| SW2 | ge-0/0/1 | PC2 | eth0 |\n\nJuniper interface naming uses the format [[c]]ge-0/0/N[[/c]] (Gigabit Ethernet, FPC 0, PIC 0, port N). Press Escape when done.",
+          "hint": "Juniper interface names differ from Cisco — select 'ge-0/0/0' not 'GigabitEthernet0/0'. If the interface doesn't appear in the dropdown, verify the template was created with enough adapters.",
+          "validation": {
+            "type": "manual_check",
+            "value": "All links drawn",
+            "description": "Four dashed grey lines connect the devices in the correct topology."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Start all devices and open consoles.** Click **Edit > Start all nodes**. Junos takes 2-4 minutes to boot. Once icons are green, open consoles on each device. At the login prompt, log in as [[c]]root[[/c]] with no password, then type [[c]]cli[[/c]] to enter Junos operational mode:\n```\ncli\n```\nYou should see the [[c]]root@>[[/c]] prompt for vJunos-evolved and [[c]]root@>[[/c]] for the switches.",
+          "hint": "Junos boots to a root shell first — you must type 'cli' to reach the operational CLI where show commands work. Skipping this is the most common mistake for new Junos users.",
+          "validation": {
+            "type": "manual_check",
+            "value": "All devices running with CLI access",
+            "description": "All 5 icons are green. Consoles show Junos operational mode prompts after typing cli."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Verify the topology.** On R1 (in Junos operational mode):\n```\nshow interfaces\n```\nVerify ge-0/0/0 appears. On SW1:\n```\nshow interfaces\n```\nVerify ge-0/0/0, ge-0/0/1, ge-0/0/2 appear. On PC1 (VPCS):\n```\nip 192.168.1.10/24 192.168.1.1\n```\nOn PC2:\n```\nip 192.168.1.11/24 192.168.1.1\n```\nFrom PC1:\n```\nping 192.168.1.11\n```\nExpect successful replies.",
+          "hint": "The first VPCS ping may timeout due to ARP — this is normal. If pings fail beyond the first packet, verify SW1-SW2 link is green and not dashed.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Connectivity confirmed",
+            "description": "ping 192.168.1.11 from PC1 returns successful replies. Junos show interfaces returns interface data on R1 and SW1."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "Before wiring up the full Pantheon Technologies lab, you need to know how GNS3 works with Arista devices — how to place vEOS-lab nodes, draw links, boot them, and navigate the EOS CLI. This practice topology is your shakedown run before the real Pantheon build begins.",
+      "objective": "Build a five-device practice topology in GNS3 using Arista vEOS-lab images, wire it, boot it, and verify VPCS-to-VPCS IP connectivity through the switch layer.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Create a new GNS3 project.** Confirm the GNS3 VM is running (green status bar). Go to **File > New blank project**, name it [[c]]practice-lab[[/c]], and click OK. Locate your vEOS-router and vEOS-switch templates in the appliance panels.",
+          "hint": "If the GNS3 VM is not running, start it from View > GNS3 VM before adding QEMU-based Arista images.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Project created",
+            "description": "Blank project 'practice-lab' is open with the GNS3 VM showing green status."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Add devices to the canvas.** Drag the following onto the canvas and name them:\n1. **1x vEOS-router** (Routers) — [[c]]R1[[/c]]\n2. **2x vEOS-switch** (Switches) — [[c]]SW1[[/c]], [[c]]SW2[[/c]]\n3. **2x VPCS** (End Devices) — [[c]]PC1[[/c]], [[c]]PC2[[/c]]\n\nArrange: R1 at top, SW1 middle, SW2 below, PC1 lower-left, PC2 lower-right.",
+          "hint": "Both vEOS-router and vEOS-switch use the same EOS image — the difference is the GNS3 template name and adapter count, not the image itself.",
+          "validation": {
+            "type": "manual_check",
+            "value": "All devices placed",
+            "description": "R1, SW1, SW2, PC1, and PC2 are on the canvas with no links."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Wire the devices.** Use **Add a link** to create:\n\n| From | Interface | To | Interface |\n|------|-----------|----|-----------|\n| R1 | Ethernet1 | SW1 | Ethernet1 |\n| SW1 | Ethernet2 | SW2 | Ethernet1 |\n| SW1 | Ethernet3 | PC1 | eth0 |\n| SW2 | Ethernet2 | PC2 | eth0 |\n\nArista uses [[c]]EthernetN[[/c]] interface naming (no Gi or Fa prefix). Press Escape when done.",
+          "hint": "Arista interface names start at Ethernet1 (not Ethernet0 like some platforms). Selecting the wrong number is easy — double-check the interface dialog before confirming each link.",
+          "validation": {
+            "type": "manual_check",
+            "value": "All links drawn",
+            "description": "Four dashed grey lines connect the devices in the correct topology."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Start all devices and open consoles.** Click **Edit > Start all nodes**. EOS takes 2-3 minutes to boot. Once all icons are green, open consoles on each device. At the [[c]]localhost login:[[/c]] prompt, log in as [[c]]admin[[/c]] with no password. You will land at the EOS user mode prompt:\n```\nlocalhost>\n```\nType [[c]]enable[[/c]] to enter privileged mode if needed for show commands.",
+          "hint": "EOS uses 'admin' with no password as the default login for vEOS-lab. If you see a password prompt, press Enter — no password is set.",
+          "validation": {
+            "type": "manual_check",
+            "value": "All devices running with CLI access",
+            "description": "All 5 icons are green. Consoles show EOS user mode prompts after login."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Verify the topology.** On R1:\n```\nshow interfaces\n```\nVerify Ethernet1 appears. On SW1:\n```\nshow interfaces status\n```\nVerify Ethernet1, Ethernet2, Ethernet3 show as connected. On PC1 (VPCS):\n```\nip 192.168.1.10/24 192.168.1.1\n```\nOn PC2:\n```\nip 192.168.1.11/24 192.168.1.1\n```\nFrom PC1:\n```\nping 192.168.1.11\n```\nExpect successful replies.",
+          "hint": "The first VPCS ping may timeout while ARP resolves — this is normal. Continued failures indicate the SW1-SW2 link may not be up.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Connectivity confirmed",
+            "description": "ping 192.168.1.11 from PC1 returns successful replies. EOS show commands return interface data on R1 and SW1."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

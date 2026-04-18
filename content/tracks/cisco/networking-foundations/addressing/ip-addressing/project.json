@@ -1,0 +1,215 @@
+{
+  "id": "cisco/networking-foundations/addressing/ip-addressing",
+  "title": "IP Addressing",
+  "difficulty": "easy",
+  "xpReward": 150,
+  "track": "cisco",
+  "topology": {
+    "startingState": "R1 powered on in GNS3 with no IP configuration — all interfaces show 'unassigned'",
+    "endingState": "Pantheon IP addressing plan documented; R1 unassigned state confirmed — actual configuration comes in 'Configure Pantheon Day 1'",
+    "diagramRef": null,
+    "devices": ["R1"]
+  },
+  "emulationSoftware": "Either",
+  "scenario": "You have the binary math down. Now you need to design the actual address plan for Pantheon Technologies before a single interface gets configured. Your manager has handed you a Post-it note: 'We need an Engineering VLAN, a Servers VLAN, a Management VLAN, and a WAN link to the ISP. You figure out the addressing.' That note becomes your job for the next hour — and the plan you produce here will be the reference document for every lab that follows.",
+  "objective": "Understand IPv4 address structure, RFC 1918 private ranges, and special address types. Design the complete Pantheon IP addressing plan and verify R1's unconfigured state in GNS3.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Understand IPv4 address structure and classful history.** An IPv4 address is a 32-bit binary number displayed as four decimal octets (0–255) separated by dots. The total address space is 2^32 = 4,294,967,296 addresses.\n\nHistorically, addresses were divided into **classes** based on the first octet. While classful networking is obsolete (replaced by CIDR in 1993), you still need to recognize the ranges because exam questions reference them:\n\n| Class | First octet range | Default mask | Purpose |\n|---|---|---|---|\n| A | 1–126 | /8 (255.0.0.0) | Large networks — up to 16M hosts |\n| B | 128–191 | /16 (255.255.0.0) | Medium networks — up to 65K hosts |\n| C | 192–223 | /24 (255.255.255.0) | Small networks — up to 254 hosts |\n| D | 224–239 | N/A | Multicast groups (OSPF, PIM, etc.) |\n| E | 240–255 | N/A | Reserved / experimental |\n\nNote the gap: `127.x.x.x` is the **loopback range** — intentionally excluded from Class A. `127.0.0.1` is the standard loopback address every host uses to test its own TCP/IP stack.\n\n**Critical insight:** In modern networking, the class boundary doesn't matter — we use CIDR (/prefix) notation everywhere. A /22 subnet can exist inside the Class B range. The classes are dead; CIDR rules. You need to recognize the class ranges only to identify address types and for legacy documentation.",
+      "hint": "127.x.x.x is a common trick question — it looks like Class A (first octet 1–126) but 127 is excluded. If you see an address starting with 127, it is always a loopback. Also: 0.0.0.0/0 is the default route, not a class.",
+      "validation": {
+        "type": "manual_check",
+        "value": "IPv4 class ranges documented",
+        "description": "Notes show the 5 IP classes (A/B/C/D/E) with their first-octet ranges, default masks, and purpose. Loopback range 127.x.x.x and why 127 is excluded from Class A are noted."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Understand RFC 1918 private address space — the ranges Pantheon will use internally.** The Internet Assigned Numbers Authority (IANA) reserved three ranges for private use. Devices with these addresses cannot be routed on the public internet — they require NAT at the edge router to communicate with public destinations.\n\n**RFC 1918 private ranges:**\n\n| Range | CIDR | Total addresses | Typical use |\n|---|---|---|---|\n| 10.0.0.0 – 10.255.255.255 | 10.0.0.0/8 | 16,777,216 | Large enterprise, ISP internal |\n| 172.16.0.0 – 172.31.255.255 | 172.16.0.0/12 | 1,048,576 | Medium enterprise |\n| 192.168.0.0 – 192.168.255.255 | 192.168.0.0/16 | 65,536 | Home/small office networks |\n\n**Why private addresses exist:** IPv4 has ~4.3 billion addresses for ~8 billion devices. Private ranges allow organizations to use addresses internally without consuming public IP space. NAT on the border router translates private → public for outbound traffic.\n\n**Pantheon will use `192.168.x.x/24` subnets internally** and a public address on the R1 WAN interface (you'll use `203.0.113.x` from the documentation range — RFC 5737 reserves 192.0.2.0/24, 198.51.100.0/24, and 203.0.113.0/24 for examples and labs; they are not routable on the real internet).\n\n**Practice:** Identify which RFC 1918 range each address belongs to (or if it's public):\n1. `172.20.5.1`\n2. `192.168.10.50`\n3. `10.0.0.1`\n4. `203.0.113.2`\n5. `8.8.8.8`\n\n**Answers:** 172.16.0.0/12 private | 192.168.0.0/16 private | 10.0.0.0/8 private | RFC 5737 documentation (not routable) | Public (Google DNS)",
+      "hint": "The 172.16.0.0/12 range catches people: it includes 172.16.0.0 through 172.31.255.255, not 172.0.0.0–172.255.255.255. The /12 mask = `11111111.11110000.00000000.00000000` — only the second octet's top 4 bits are fixed to `0001` (16) through `0001`+variation up to `0001 1111` (31). Always check the binary.",
+      "validation": {
+        "type": "manual_check",
+        "value": "RFC 1918 ranges identified",
+        "description": "Notes show the three RFC 1918 ranges with CIDR notation. All 5 practice addresses correctly identified as private/public/documentation. Pantheon's internal range (192.168.x.x) and WAN documentation range (203.0.113.x) noted."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Learn special address types you'll encounter throughout the Pantheon build.**\n\n**Reserved and special IPv4 addresses:**\n\n| Address | Purpose |\n|---|---|\n| `0.0.0.0` | Unspecified — used before a host has an IP (DHCP discovery) |\n| `0.0.0.0/0` | Default route — match any destination |\n| `127.0.0.1` | IPv4 loopback — a host testing its own TCP/IP stack |\n| `127.x.x.x` | Entire loopback range — all traffic stays local |\n| `169.254.x.x` | APIPA (Automatic Private IP Addressing) — Windows auto-assigns this if DHCP fails |\n| `x.x.x.0` | Network address — the first address in any subnet (not assignable to hosts) |\n| `x.x.x.255` | Broadcast — in a /24; the last address. Sent to all hosts in the subnet |\n| `255.255.255.255` | Limited broadcast — sent to all hosts on the local segment regardless of subnet |\n| `224.0.0.x` | Link-local multicast — used by routing protocols (OSPF=224.0.0.5/6, EIGRP=224.0.0.10) |\n\n**IPv6 brief overview** (you'll expand this later — CCNA and JNCIA both test IPv6):\n- IPv6 addresses are 128 bits, written in 8 groups of 4 hex digits: `2001:0db8:85a3:0000:0000:8a2e:0370:7334`\n- Loopback: `::1` (shorthand for 127 zeros then a 1)\n- Link-local: `fe80::/10` (auto-configured on every interface — similar to APIPA)\n- Why IPv6: IPv4 exhaustion. IPv6 provides 2^128 = ~340 undecillion addresses.\n\n**Practice:** Identify the address type and whether it can be assigned to a host interface:\n1. `192.168.10.0`\n2. `192.168.10.255`\n3. `169.254.1.5`\n4. `224.0.0.5`\n5. `::1`",
+      "hint": "APIPA (169.254.x.x) is an important troubleshooting indicator — if you see a Windows PC with a 169.254 address, it couldn't reach a DHCP server. This means either: (1) DHCP server is down, (2) the trunk/access port to the DHCP server VLAN is misconfigured, or (3) the helper-address is missing on the router.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Special addresses documented",
+        "description": "Notes show the special address table with all types listed. All 5 practice addresses correctly identified (network addr, broadcast, APIPA, multicast, IPv6 loopback) with yes/no assignable-to-host determination."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Design the Pantheon Technologies IP addressing plan.** Using everything you've learned — RFC 1918 ranges, private space, reserved addresses — build the Layer 3 map for the Pantheon network. This document will be your reference for every future lab.\n\n**Pantheon network requirements:**\n- Engineering workstations (up to 150 users)\n- Servers segment (up to 50 servers)\n- Management segment (network devices only — R1, SW1, SW2, SW3 = 4 devices max)\n- WAN uplink from R1 to ISP\n- R1 management loopback (stable identifier for R1 across all interfaces)\n\n**Complete this address plan in your notes:**\n\n| Segment | VLAN | Subnet | Gateway | Device IPs |\n|---|---|---|---|---|\n| Engineering | 10 | 192.168.10.0/24 | 192.168.10.1 | PCs: .10–.50, DHCP pool: .100–.200 |\n| Servers | 20 | 192.168.20.0/24 | 192.168.20.1 | Web: .10, DB: .11, DNS: .12 |\n| Management | 30 | 192.168.30.0/28 | 192.168.30.1 | SW1: .10, SW2: .11, SW3: .12 |\n| WAN (R1 to ISP) | N/A | 203.0.113.0/30 | 203.0.113.2 (ISP) | R1 WAN: 203.0.113.1 |\n| R1 Loopback | N/A | 10.255.255.1/32 | N/A | R1 Lo0: 10.255.255.1 |\n\nThen open GNS3, boot R1, and run:\n```\nshow ip interface brief\n```\n\nConfirm all interfaces show `unassigned` — meaning no IPs are configured yet. The Plan is correct; configuration comes in the next project.\n\n**Key design decisions to explain in your notes:**\n- Why /24 for Engineering (150 hosts need a /24; /25 only gives 126 usable)\n- Why /28 for Management (only 4 devices + gateway; /28 gives 14 usable hosts — plenty of room)\n- Why /30 for the WAN link (only 2 devices on that segment — R1 and ISP; /30 gives exactly 2 usable hosts with zero waste)",
+      "hint": "The Management /28 subnet `192.168.30.0/28` goes from .0 to .15. Network address = .0, broadcast = .15, usable = .1 through .14. You are assigning .1 (gateway on R1), .10, .11, .12 for switches — all within the /28 range. If you accidentally chose /30 for Management, you'd only get 2 usable addresses and couldn't fit all 4 devices.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Pantheon address plan complete",
+        "description": "Notes show the complete 5-row IP addressing plan table with correct subnets, gateways, and device IP assignments. R1 `show ip interface brief` output captured showing all interfaces 'unassigned'. Written explanation for /24 vs /28 vs /30 sizing decisions."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "Your manager at Pantheon has handed you a blank network diagram and one sentence: 'Figure out the addressing.' Before you type a single IOS command, you need to design the complete Layer 3 map — private ranges, VLAN subnets, WAN addressing, and the management loopback. The plan you produce here drives every `ip address` command you'll type on R1 and every SVI you'll configure on SW1.",
+      "objective": "Understand IPv4 structure, RFC 1918 ranges, and special addresses. Design the Pantheon IP plan and verify R1's unconfigured state using Cisco IOS `show ip interface brief`.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Understand IPv4 address structure and classful history.** An IPv4 address is 32 bits displayed as four dotted-decimal octets. Total space: 2^32 = 4,294,967,296 addresses.\n\n| Class | First octet | Default mask | Purpose |\n|---|---|---|---|\n| A | 1–126 | /8 | Up to 16M hosts |\n| B | 128–191 | /16 | Up to 65K hosts |\n| C | 192–223 | /24 | Up to 254 hosts |\n| D | 224–239 | N/A | Multicast (OSPF uses 224.0.0.5/6) |\n| E | 240–255 | N/A | Reserved |\n\nNote: 127.x.x.x is the loopback range — excluded from Class A.\n\nCisco IOS-specific context:\n- [[c]]show ip interface brief[[/c]] shows all interfaces with their IP and status\n- [[c]]show interfaces[[/c]] shows Layer 1/2 detail plus IP if assigned\n- On a brand-new IOS device, all interfaces show `unassigned` and `administratively down`\n\nPractice: Which class does each of these Pantheon addresses belong to?\n1. `192.168.10.1` (Engineering gateway)\n2. `203.0.113.1` (WAN interface)\n3. `10.255.255.1` (Loopback)\n4. `224.0.0.5` (OSPF Hello destination)",
+          "hint": "127.x.x.x looks like Class A but is excluded — always treat any 127.x.x.x address as loopback, not a routable address. On Cisco IOS, `show ip interface brief` is one of the three commands you'll run on every device at the start of every troubleshooting session (alongside `show interfaces` and `show running-config`).",
+          "validation": {
+            "type": "manual_check",
+            "value": "IPv4 class ranges and Cisco IOS show commands documented",
+            "description": "Notes show class ranges A–E with first octets, default masks, and purpose. Practice addresses correctly classified. Three Cisco IOS show commands for IP verification listed."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Understand RFC 1918 private address ranges.**\n\n| Range | CIDR | Total addresses |\n|---|---|---|\n| 10.0.0.0 – 10.255.255.255 | 10.0.0.0/8 | ~16.7M |\n| 172.16.0.0 – 172.31.255.255 | 172.16.0.0/12 | ~1M |\n| 192.168.0.0 – 192.168.255.255 | 192.168.0.0/16 | ~65K |\n\nPantheon uses `192.168.x.x/24` internally and the RFC 5737 documentation range `203.0.113.x` for the WAN link (non-routable, safe to use in labs).\n\nCisco IOS NAT: when R1 translates Pantheon's private addresses for internet access, it uses:\n```\nip nat inside source list ACL_INTERNAL interface GigabitEthernet0/1 overload\n```\nThis is PAT (Port Address Translation) — many private IPs share one public IP by using different source ports. You'll configure this in the Router Basics module.\n\nPractice — identify the address type:\n1. `172.20.5.1`\n2. `192.168.10.50`\n3. `10.0.0.1`\n4. `203.0.113.2`\n5. `8.8.8.8` (Google DNS)",
+          "hint": "172.16.0.0/12 catches people: the range is 172.16.0.0 to 172.31.255.255. The second octet ranges from 16 (00010000) to 31 (00011111) — top 4 bits are fixed. Anything with second octet 17, 18, 20, 25, 31 is all private 172.16.0.0/12 space.",
+          "validation": {
+            "type": "manual_check",
+            "value": "RFC 1918 ranges identified correctly",
+            "description": "Notes show all three RFC 1918 ranges with CIDR notation. All 5 practice addresses correctly classified. Cisco NAT PAT overview noted for future reference."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Learn special address types relevant to Cisco IOS configuration.**\n\n| Address | Purpose | Cisco IOS relevance |\n|---|---|---|\n| `0.0.0.0/0` | Default route | `ip route 0.0.0.0 0.0.0.0 <next-hop>` |\n| `127.0.0.1` | Host loopback | Loopback interface `Lo0` is a software analog |\n| `169.254.x.x` | APIPA (DHCP fail) | Indicates DHCP reachability problem |\n| `x.x.x.0` | Network address | Cannot assign to interface — IOS rejects it |\n| `x.x.x.255` | Directed broadcast | Disabled in modern IOS (`no ip directed-broadcast`) |\n| `255.255.255.255` | Limited broadcast | Used by DHCP Discover before client has IP |\n| `224.0.0.5` | OSPF All Routers | All OSPF-enabled routers listen on this address |\n| `224.0.0.6` | OSPF DRs/BDRs | Designated routers listen here |\n\nIPv6 brief:\n- Loopback: `::1`\n- Link-local: `fe80::/10` — auto-assigned on every interface in Cisco IOS when IPv6 is enabled\n- Global unicast: `2000::/3` — routable on internet\n- In Cisco IOS: `ipv6 address 2001:db8:10::1/64` on interface\n\nPractice — what action should you take if you see a PC with `169.254.x.x`?\nAnswer: Check DHCP server reachability, VLAN access port config, and `ip helper-address` on the router SVI.",
+          "hint": "Cisco IOS Loopback interfaces (`interface Loopback0`) are a software-only interface — they never go down as long as the router is running. This makes them ideal for management addresses and BGP peering addresses. R1's `10.255.255.1/32` loopback will be Pantheon's stable management target throughout the course.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Special addresses and troubleshooting implications documented",
+            "description": "Notes show the special address table with Cisco IOS relevance column. APIPA troubleshooting steps noted. IPv6 brief section covers loopback, link-local, and Cisco IOS syntax."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Design the Pantheon IP addressing plan and verify R1's unconfigured state.**\n\nComplete this plan in your notes — you'll reference it in every future lab:\n\n| Segment | VLAN | Subnet | Gateway (R1 SVI) | Device IPs |\n|---|---|---|---|---|\n| Engineering | 10 | 192.168.10.0/24 | 192.168.10.1 | PCs: .10–.50 |\n| Servers | 20 | 192.168.20.0/24 | 192.168.20.1 | Web: .10, DB: .11 |\n| Management | 30 | 192.168.30.0/28 | 192.168.30.1 | SW1: .10, SW2: .11, SW3: .12 |\n| WAN | N/A | 203.0.113.0/30 | 203.0.113.2 (ISP) | R1: 203.0.113.1 |\n| Loopback | N/A | 10.255.255.1/32 | N/A | R1 Lo0: 10.255.255.1 |\n\nNow open GNS3 and connect to R1. Run:\n```\nshow ip interface brief\n```\n\nExpected output:\n```\nInterface              IP-Address      OK? Method Status    Protocol\nGigabitEthernet0/0    unassigned      YES unset  administratively down down\nGigabitEthernet0/1    unassigned      YES unset  administratively down down\n```\n\nAll interfaces unassigned — this confirms Day 0 state. Document your subnet sizing decisions:\n- Engineering /24: 254 usable hosts — supports 150 users with room to grow\n- Servers /24: 254 usable hosts — supports 50 servers with room to grow\n- Management /28: 14 usable hosts — right-sized for 4 network devices\n- WAN /30: 2 usable hosts — exactly right for a point-to-point R1↔ISP link\n- Loopback /32: 1 host route — the host IS the network",
+          "hint": "If R1 interfaces show `down/down` instead of `administratively down/down`, that means GNS3 has detected the link cable but the interface is not shut. On Cisco IOS, `administratively down` means the `shutdown` command is active on the interface. This is the default state for interfaces on IOS routers in GNS3 — you'll use `no shutdown` in the next project.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Pantheon address plan complete and R1 verified",
+            "description": "Notes show the complete 5-row address plan. `show ip interface brief` output captured from R1 showing all interfaces unassigned. Subnet sizing justification written for each segment."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "Your manager at Pantheon has handed you a blank network diagram: 'Figure out the addressing.' Before you type a single Junos `set` command, you need to design the complete Layer 3 map. Junos uses CIDR notation natively everywhere — prefix lengths, firewall filters, routing policies — so your IP plan becomes the foundation of the entire configuration hierarchy.",
+      "objective": "Understand IPv4 structure, RFC 1918 ranges, and special addresses. Design the Pantheon IP plan and verify R1's unconfigured state using Junos `show interfaces terse`.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Understand IPv4 address structure and classful history.**\n\n| Class | First octet | Default mask | Purpose |\n|---|---|---|---|\n| A | 1–126 | /8 | Up to 16M hosts |\n| B | 128–191 | /16 | Up to 65K hosts |\n| C | 192–223 | /24 | Up to 254 hosts |\n| D | 224–239 | N/A | Multicast |\n| E | 240–255 | N/A | Reserved |\n\nNote: 127.x.x.x is the loopback range.\n\nJunos-specific context:\n- [[c]]show interfaces terse[[/c]] — compact view of all interfaces with IP and status\n- [[c]]show interfaces ge-0/0/0 detail[[/c]] — detailed view including MAC, counters, errors\n- On a fresh Junos install, interfaces have no `family inet` addresses configured\n- Junos requires you to explicitly add `family inet` before assigning an IPv4 address\n\nPractice — which class?\n1. `192.168.10.1` (Engineering gateway)\n2. `203.0.113.1` (WAN)\n3. `10.255.255.1` (Loopback)\n4. `224.0.0.5` (OSPF All Routers)",
+          "hint": "On Junos, `show interfaces terse` is the equivalent of Cisco's `show ip interface brief`. The output format differs but provides the same information: interface name, protocol state, and configured IP address. Junos uses `up/up` for both L1 and L2 — two separate columns.",
+          "validation": {
+            "type": "manual_check",
+            "value": "IPv4 class ranges and Junos show commands documented",
+            "description": "Notes show class ranges with first octets, default masks, and purpose. Practice addresses correctly classified. Junos `show interfaces terse` noted as the equivalent of Cisco `show ip interface brief`."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Understand RFC 1918 private address ranges.**\n\n| Range | CIDR | Total addresses |\n|---|---|---|\n| 10.0.0.0 – 10.255.255.255 | 10.0.0.0/8 | ~16.7M |\n| 172.16.0.0 – 172.31.255.255 | 172.16.0.0/12 | ~1M |\n| 192.168.0.0 – 192.168.255.255 | 192.168.0.0/16 | ~65K |\n\nPantheon uses `192.168.x.x/24` internally and `203.0.113.x` for the WAN link.\n\nJunos NAT (source NAT for outbound internet access):\n```\nset security nat source rule-set INTERNAL-TO-INTERNET from zone trust\nset security nat source rule-set INTERNAL-TO-INTERNET to zone untrust\nset security nat source rule-set INTERNAL-TO-INTERNET rule ALL match source-address 192.168.0.0/16\nset security nat source rule-set INTERNAL-TO-INTERNET rule ALL then source-nat interface\n```\nNote: This is Juniper SRX syntax (security devices). On Juniper MX (enterprise router), NAT uses `services` configuration instead. You'll cover this when you reach the Router Basics module.\n\nPractice — identify address type:\n1. `172.20.5.1` | 2. `192.168.10.50` | 3. `10.0.0.1` | 4. `203.0.113.2` | 5. `8.8.8.8`",
+          "hint": "172.16.0.0/12 range: second octet 16–31. Easy test: convert second octet to binary. If the top 4 bits are `0001` (which covers 16–31), it's RFC 1918 172.x space. 172.20 in binary: `00010100` — top 4 bits `0001` = yes, private.",
+          "validation": {
+            "type": "manual_check",
+            "value": "RFC 1918 ranges identified correctly",
+            "description": "Notes show all three RFC 1918 ranges with CIDR notation. All 5 practice addresses correctly classified. Junos NAT syntax overview noted for reference."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Learn special address types relevant to Junos configuration.**\n\n| Address | Purpose | Junos relevance |\n|---|---|---|\n| `0.0.0.0/0` | Default route | `set routing-options static route 0.0.0.0/0 next-hop <ip>` |\n| `127.0.0.1` | Host loopback | Junos uses `lo0` (loopback interface) — always up |\n| `169.254.x.x` | APIPA (DHCP fail) | Indicates DHCP server unreachability |\n| `x.x.x.0` | Network address | Cannot assign as interface address |\n| `224.0.0.5` | OSPF All Routers | OSPF Hello destination — Junos listens automatically when OSPF is enabled |\n\nJunos loopback interface:\n```\nset interfaces lo0 unit 0 family inet address 10.255.255.1/32\n```\n\nJunos IPv6 brief:\n- Link-local: `fe80::/10` — auto-assigned when `family inet6` is added to an interface\n- Global: `2001:db8:10::1/64` — configure with `set interfaces ge-0/0/0 unit 0 family inet6 address 2001:db8:10::1/64`\n- Loopback IPv6: `::1` (conceptual; Junos uses `lo0` for both)\n\nPractice: What Junos command shows the routing table? (Answer: [[c]]show route[[/c]])",
+          "hint": "In Junos, `lo0` is the loopback interface and it is always `up/up` as long as the router is running. Assigning `10.255.255.1/32` to `lo0` gives R1 a stable management address that won't go down when a physical interface fails. BGP peering sessions at Pantheon will use this address.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Special addresses and Junos relevance documented",
+            "description": "Notes show the special address table with Junos configuration column. Junos loopback syntax documented. Junos IPv6 address assignment syntax noted."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Design the Pantheon IP addressing plan and verify R1's unconfigured state.**\n\n| Segment | VLAN | Subnet | Gateway | Device IPs |\n|---|---|---|---|---|\n| Engineering | 10 | 192.168.10.0/24 | 192.168.10.1 | PCs: .10–.50 |\n| Servers | 20 | 192.168.20.0/24 | 192.168.20.1 | Web: .10, DB: .11 |\n| Management | 30 | 192.168.30.0/28 | 192.168.30.1 | SW1: .10, SW2: .11, SW3: .12 |\n| WAN | N/A | 203.0.113.0/30 | 203.0.113.2 (ISP) | R1: 203.0.113.1 |\n| Loopback | N/A | 10.255.255.1/32 | N/A | R1 lo0: 10.255.255.1 |\n\nOpen GNS3, boot R1 (Juniper vSRX or vMX). Run:\n```\nshow interfaces terse\n```\n\nExpected output: all interfaces show `down` state with no IP addresses configured. Confirm this is Day 0.\n\nAlso run:\n```\nshow interfaces ge-0/0/0 detail | match \"Physical link\"\n```\n\nDocument your subnet sizing decisions and why each prefix length was chosen.",
+          "hint": "In Junos `show interfaces terse`, columns are: Interface | Admin | Link | Proto | Local | Remote. `down/down` means both admin and physical are down. No `family inet` configured means no IP is shown. This is the expected Day 0 state.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Pantheon address plan complete and Junos R1 state verified",
+            "description": "Notes show complete 5-row address plan. `show interfaces terse` output captured from Junos R1 showing no IP addresses. Subnet sizing justification written for each segment."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "Your manager at Pantheon has handed you a blank diagram: 'Figure out the addressing.' Before you type a single EOS command, you need the complete Layer 3 plan. Arista EOS uses CIDR notation throughout — interface IPs, ACLs, BGP prefixes — making your IP plan the master reference document for the entire build.",
+      "objective": "Understand IPv4 structure, RFC 1918 ranges, and special addresses. Design the Pantheon IP plan and verify R1's unconfigured state using Arista EOS `show ip interface brief`.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Understand IPv4 address structure and classful history.**\n\n| Class | First octet | Default mask | Purpose |\n|---|---|---|---|\n| A | 1–126 | /8 | Up to 16M hosts |\n| B | 128–191 | /16 | Up to 65K hosts |\n| C | 192–223 | /24 | Up to 254 hosts |\n| D | 224–239 | N/A | Multicast |\n| E | 240–255 | N/A | Reserved |\n\nNote: 127.x.x.x is the loopback range.\n\nArista EOS-specific context:\n- [[c]]show ip interface brief[[/c]] — all interfaces with IP and status (similar to Cisco IOS)\n- [[c]]show interfaces status[[/c]] — Layer 1 speed/duplex/connected summary\n- [[c]]show interfaces Ethernet1[[/c]] — detailed interface info including MAC\n- On a fresh Arista vEOS, interfaces are `notconnect` until linked in the topology\n\nPractice — which class?\n1. `192.168.10.1` | 2. `203.0.113.1` | 3. `10.255.255.1` | 4. `224.0.0.5`",
+          "hint": "Arista EOS `show ip interface brief` output is almost identical to Cisco IOS. If you can read one, you can read the other. Arista also shows the MTU (default 9214 bytes for Arista — jumbo frames enabled by default, unlike Cisco's 1500 byte default — a key difference in data center deployments).",
+          "validation": {
+            "type": "manual_check",
+            "value": "IPv4 class ranges and Arista EOS show commands documented",
+            "description": "Notes show class ranges with octets, masks, and purpose. Practice addresses correctly classified. Three Arista EOS show commands for IP/interface verification listed with their purpose."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Understand RFC 1918 private address ranges.**\n\n| Range | CIDR | Total addresses |\n|---|---|---|\n| 10.0.0.0 – 10.255.255.255 | 10.0.0.0/8 | ~16.7M |\n| 172.16.0.0 – 172.31.255.255 | 172.16.0.0/12 | ~1M |\n| 192.168.0.0 – 192.168.255.255 | 192.168.0.0/16 | ~65K |\n\nPantheon uses `192.168.x.x/24` internally and `203.0.113.x` for the WAN link.\n\nArista EOS NAT (for outbound internet):\n```\nip nat source list INTERNAL_HOSTS out interface Ethernet1 overload\n```\nNote: Arista EOS NAT syntax is very similar to Cisco IOS. This is intentional — Arista was designed to have a Cisco-familiar CLI for engineers migrating from Cisco environments.\n\nPractice — identify address type:\n1. `172.20.5.1` | 2. `192.168.10.50` | 3. `10.0.0.1` | 4. `203.0.113.2` | 5. `8.8.8.8`",
+          "hint": "172.16.0.0/12 range: 172.16–172.31 in the second octet. 172.20.5.1 — second octet 20 is between 16 and 31, so it's RFC 1918 private space even though 172.20 doesn't look 'private' at first glance.",
+          "validation": {
+            "type": "manual_check",
+            "value": "RFC 1918 ranges identified correctly",
+            "description": "Notes show all three RFC 1918 ranges with CIDR notation. All 5 practice addresses correctly classified. Arista EOS NAT syntax noted."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Learn special address types relevant to Arista EOS configuration.**\n\n| Address | Purpose | Arista EOS relevance |\n|---|---|---|\n| `0.0.0.0/0` | Default route | `ip route 0.0.0.0/0 <next-hop>` |\n| `127.0.0.1` | Host loopback | Use `interface Loopback0` instead on the router |\n| `169.254.x.x` | APIPA (DHCP fail) | Indicator of DHCP reachability problem |\n| `x.x.x.0` | Network address | Cannot assign to interface |\n| `224.0.0.5` | OSPF All Routers | Arista EOS automatically joins when OSPF is enabled |\n\nArista EOS loopback interface:\n```\ninterface Loopback0\n   ip address 10.255.255.1/32\n```\n\nArista EOS LLDP note: By default, Arista enables LLDP on all interfaces. [[c]]show lldp neighbors[[/c]] is an immediate way to verify physical topology in GNS3 — if Arista sees a neighbor, the cable is wired correctly.\n\nIPv6 brief — Arista EOS:\n```\ninterface Ethernet1\n   ipv6 address 2001:db8:10::1/64\n   ipv6 enable\n```\n\nPractice: What does a `169.254.x.x` address on a PC indicate? How would you troubleshoot it?",
+          "hint": "Arista's default LLDP is a key troubleshooting advantage — `show lldp neighbors` verifies physical connectivity without needing any IP configuration. In GNS3, if you drew a cable between two Arista devices but `show lldp neighbors` shows nothing, the GNS3 link is not active.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Special addresses and Arista EOS relevance documented",
+            "description": "Notes show special address table with Arista EOS configuration column. Loopback0 syntax and LLDP usage documented. APIPA troubleshooting steps noted."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Design the Pantheon IP addressing plan and verify R1's unconfigured state.**\n\n| Segment | VLAN | Subnet | Gateway | Device IPs |\n|---|---|---|---|---|\n| Engineering | 10 | 192.168.10.0/24 | 192.168.10.1 | PCs: .10–.50 |\n| Servers | 20 | 192.168.20.0/24 | 192.168.20.1 | Web: .10, DB: .11 |\n| Management | 30 | 192.168.30.0/28 | 192.168.30.1 | SW1: .10, SW2: .11, SW3: .12 |\n| WAN | N/A | 203.0.113.0/30 | 203.0.113.2 (ISP) | R1: 203.0.113.1 |\n| Loopback | N/A | 10.255.255.1/32 | N/A | R1 Lo0: 10.255.255.1 |\n\nOpen GNS3, boot R1 (Arista vEOS). Run:\n```\nshow ip interface brief\n```\n\nAlso run:\n```\nshow interfaces status\n```\n\nExpected: all interfaces show `notconnect` with no IP assigned. Confirm Day 0 state.\n\nDocument subnet sizing decisions: why /24 for Engineering, /28 for Management, /30 for WAN, /32 for Loopback.",
+          "hint": "Arista `show interfaces status` shows `notconnect` (not connected) when the interface has no link, versus `connected` when a cable is active. This is different from Cisco's `administratively down` — Arista interfaces are not shut by default; they simply show their physical link state.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Pantheon address plan complete and Arista R1 state verified",
+            "description": "Notes show complete 5-row address plan. `show ip interface brief` and `show interfaces status` output captured from Arista vEOS R1. Subnet sizing justification written for each segment."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

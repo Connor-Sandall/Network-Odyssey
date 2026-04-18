@@ -1,0 +1,35 @@
+{
+  "id": "lan-fundamentals",
+  "trackId": "cisco",
+  "orderIndex": 2,
+  "title": "LAN Fundamentals",
+  "description": "Build Pantheon campus switching with VLANs, trunks, STP, and EtherChannel.",
+  "PantheonStartState": "Pantheon Day 1 with hostnames/password/SSH",
+  "PantheonEndState": "VLANs 10/20/30 + trunks + RSTP + EtherChannel",
+  "subtopics": [
+    {
+      "id": "ethernet-basics",
+      "orderIndex": 1,
+      "title": "Ethernet Basics",
+      "description": "Frames, MAC learning, switch operations."
+    },
+    {
+      "id": "vlans",
+      "orderIndex": 2,
+      "title": "VLANs",
+      "description": "Segmentation and trunking."
+    },
+    {
+      "id": "spanning-tree",
+      "orderIndex": 3,
+      "title": "Spanning Tree",
+      "description": "Loop prevention and convergence."
+    },
+    {
+      "id": "etherchannel",
+      "orderIndex": 4,
+      "title": "EtherChannel",
+      "description": "Link aggregation with LACP."
+    }
+  ]
+}

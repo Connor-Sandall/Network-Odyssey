@@ -1,0 +1,259 @@
+{
+  "id": "cisco/networking-foundations/addressing/subnetting",
+  "title": "VLSM Subnetting",
+  "difficulty": "medium",
+  "xpReward": 200,
+  "track": "cisco",
+  "topology": {
+    "startingState": "Pantheon IP address plan designed — no device configuration yet",
+    "endingState": "Pantheon VLSM addressing plan finalized — ready to configure in 'Configure Pantheon Day 1'",
+    "diagramRef": null,
+    "devices": []
+  },
+  "emulationSoftware": "Either",
+  "scenario": "Your IP addressing plan is good — but your manager just walked back in. 'We're not wasting a /24 on the management segment just because it has four switches. And the WAN link is point-to-point — don't burn a /24 on two routers.' She's right. You need to right-size every subnet. That means VLSM: giving each network segment exactly the address space it needs, no more. The subnetting plan you build here becomes the final reference for every interface you'll configure at Pantheon.",
+  "objective": "Master CIDR notation and subnet calculations, divide a block into multiple sized subnets, apply VLSM to eliminate address waste, and finalize the complete Pantheon network addressing plan.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Understand CIDR notation and subnet masks.** CIDR (Classless Inter-Domain Routing) uses a prefix length (`/24`) instead of a dotted-decimal mask (`255.255.255.0`). Both describe the same thing: how many of the 32 bits are the 'network' portion.\n\n**Key prefix lengths you must know cold:**\n\n| Prefix | Dotted Decimal Mask | Network bits | Host bits | Usable hosts | Typical use |\n|---|---|---|---|---|---|\n| /8 | 255.0.0.0 | 8 | 24 | 16,777,214 | ISP blocks, Class A |\n| /16 | 255.255.0.0 | 16 | 16 | 65,534 | Large enterprise |\n| /24 | 255.255.255.0 | 24 | 8 | 254 | Standard LAN |\n| /25 | 255.255.255.128 | 25 | 7 | 126 | Split /24 in half |\n| /26 | 255.255.255.192 | 26 | 6 | 62 | Small dept VLAN |\n| /27 | 255.255.255.224 | 27 | 5 | 30 | Small office |\n| /28 | 255.255.255.240 | 28 | 4 | 14 | Management segment |\n| /29 | 255.255.255.248 | 29 | 3 | 6 | Very small segment |\n| /30 | 255.255.255.252 | 30 | 2 | 2 | Point-to-point link |\n| /31 | 255.255.255.254 | 31 | 1 | 2* | P2P (RFC 3021, no broadcast) |\n| /32 | 255.255.255.255 | 32 | 0 | 1 (host route) | Loopback / specific host |\n\n**Formula:** Usable hosts = 2^(host bits) - 2. The -2 accounts for the network address and broadcast address.\n**Exception:** /31 and /32 are special. /31 has no broadcast/network addresses (RFC 3021). /32 is a single host.\n\n**Practice — convert prefix to dotted decimal mask:**\n1. `/26` → ?\n2. `/28` → ?\n3. `/30` → ?\n\n**Answers:** `255.255.255.192` | `255.255.255.240` | `255.255.255.252`",
+      "hint": "Memorize the host-bit count for /24 through /32 — these are the ones you'll use daily. For any prefix /n where n > 24, the variation is in the last octet only. /25 = last octet top bit set = 128. /26 = top 2 bits = 128+64 = 192. /27 = 128+64+32 = 224. /28 = 128+64+32+16 = 240. Pattern: add the next power of 2 each time.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Prefix-to-mask table complete",
+        "description": "Notes show the full prefix-to-mask table (/8 through /32) with network bits, host bits, usable hosts, and typical use. Correct dotted decimal masks for /26, /28, /30."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Calculate subnet properties: network, broadcast, first host, last host, and host count.** For any given IP address and prefix, you must be able to derive these 5 values. This is a core skill tested on every networking certification.\n\n**Method — given `192.168.10.75/26`:**\n\n1. **Convert prefix to mask:** /26 = `255.255.255.192` = last octet `11000000` = 192\n2. **Block size:** 256 - 192 = **64** (the subnet increments every 64 addresses)\n3. **Find the subnet:** 75 ÷ 64 = 1 remainder 11 → subnet starts at 64 × 1 = **64**\n4. **Network address:** `192.168.10.64`\n5. **Broadcast:** Network + block_size - 1 = 64 + 64 - 1 = `192.168.10.127`\n6. **First host:** Network + 1 = `192.168.10.65`\n7. **Last host:** Broadcast - 1 = `192.168.10.126`\n8. **Usable hosts:** 2^6 - 2 = **62**\n\n**Practice — calculate all 5 properties for each:**\n\n1. `192.168.10.50/24`\n2. `192.168.30.10/28`\n3. `203.0.113.1/30`\n4. `10.255.255.1/32`\n\n**Answers:**\n1. Network: .0, Broadcast: .255, First: .1, Last: .254, Hosts: 254\n2. Network: .0, Broadcast: .15, First: .1, Last: .14, Hosts: 14\n3. Network: .0, Broadcast: .3, First: .1, Last: .2, Hosts: 2\n4. Network: .1, Broadcast: .1, First: .1, Last: .1, Hosts: 1 (host route)",
+      "hint": "The 'block size' trick: subtract the last non-zero octet of the mask from 256. For /28 mask .240: 256 - 240 = 16. Subnets start at multiples of 16: .0, .16, .32, .48, .64... The host 192.168.30.10 falls in the .0 block (.0 to .15). For /30: 256 - 252 = 4. Subnets: .0, .4, .8... 203.0.113.1 falls in the .0 block (.0 to .3).",
+      "validation": {
+        "type": "manual_check",
+        "value": "Subnet properties calculations correct",
+        "description": "Notes show complete 5-property calculations (network, broadcast, first host, last host, host count) for all 4 practice problems. Block size method documented."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Divide a /24 into smaller subnets.** A /24 gives you 256 addresses. By increasing the prefix length, you divide it into multiple smaller subnets. Each bit you add to the prefix doubles the number of subnets and halves the host count.\n\n**Dividing 192.168.10.0/24:**\n\n| Split into | Subnets created | Hosts each | Subnet list |\n|---|---|---|---|\n| /25 | 2 | 126 | .0/25, .128/25 |\n| /26 | 4 | 62 | .0/26, .64/26, .128/26, .192/26 |\n| /27 | 8 | 30 | .0, .32, .64, .96, .128, .160, .192, .224 (all /27) |\n| /28 | 16 | 14 | .0, .16, .32, ... .240 (all /28) |\n| /30 | 64 | 2 | .0, .4, .8, ... .252 (all /30) |\n\n**Practice:** You need to divide `192.168.20.0/24` into subnets. List all /26 subnets:\n1. First /26: `192.168.20.0/26` — range .0 to .63\n2. Second /26: `192.168.20.64/26` — range .64 to .127\n3. Third /26: `192.168.20.128/26` — range .128 to .191\n4. Fourth /26: `192.168.20.192/26` — range .192 to .255\n\nFor each, identify: network address, broadcast address, first host, last host, usable count (62).\n\n**Key rule:** Subnet boundaries must align to multiples of the block size. `192.168.20.50/26` is a valid host address in the `192.168.20.0/26` subnet. But `192.168.20.50/26` is NOT a valid network address — it is not aligned.",
+      "hint": "Subnet boundaries always start at multiples of the block size. Block size for /26 = 64. Valid network addresses: .0, .64, .128, .192. If someone gives you `192.168.10.70/26` and asks for the network address: 70 is between 64 and 127, so the network is `192.168.10.64`.",
+      "validation": {
+        "type": "manual_check",
+        "value": "192.168.20.0/24 divided into /26 subnets",
+        "description": "Notes show all 4 /26 subnets from 192.168.20.0/24 with network, broadcast, first host, last host, and host count for each. Subnet alignment rule documented."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Apply VLSM — give each segment exactly what it needs.** VLSM (Variable Length Subnet Masking) means using different prefix lengths for different segments based on actual host requirements. The goal: zero waste, no overlapping subnets.\n\n**VLSM process:**\n1. List all segments, sorted largest to smallest by required host count\n2. Assign the smallest prefix that fits each requirement\n3. Work sequentially through the address space — no gaps, no overlaps\n\n**Example — allocate from 192.168.0.0/20 (4096 addresses):**\n\n| Segment | Hosts needed | Prefix chosen | Subnet assigned | Justification |\n|---|---|---|---|---|\n| Data Center | 400 | /23 | 192.168.0.0/23 | 2^9 - 2 = 510 hosts ✓ |\n| Office A | 100 | /25 | 192.168.2.0/25 | 2^7 - 2 = 126 hosts ✓ |\n| Office B | 50 | /26 | 192.168.2.128/26 | 2^6 - 2 = 62 hosts ✓ |\n| Management | 10 | /28 | 192.168.2.192/28 | 2^4 - 2 = 14 hosts ✓ |\n| P2P Link 1 | 2 | /30 | 192.168.2.208/30 | 2^2 - 2 = 2 hosts ✓ |\n| P2P Link 2 | 2 | /30 | 192.168.2.212/30 | 2^2 - 2 = 2 hosts ✓ |\n\nNote how each subnet starts immediately after the previous one ends — no wasted blocks.\n\n**Practice:** Allocate subnets from `172.16.0.0/20` for these requirements:\n- Warehouse: 180 hosts\n- Sales: 60 hosts\n- Finance: 25 hosts\n- Servers: 10 hosts\n- Router link: 2 hosts",
+      "hint": "Always sort by largest requirement first and assign top-down through the address space. If you allocate a small subnet first (like /30) and then try to fit a large subnet (/23) after it, you'll get misaligned boundaries that waste space. Largest first = cleanest VLSM design.",
+      "validation": {
+        "type": "manual_check",
+        "value": "VLSM allocation for 172.16.0.0/20 complete",
+        "description": "Notes show all 5 segments allocated from 172.16.0.0/20 in order (largest first): correct prefix for each, correct network address, no overlaps, no gaps, and host count verified for each."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Finalize the Pantheon VLSM addressing plan.** Using the requirements from the previous project and VLSM principles, build the final address plan for Pantheon Technologies. This is the document you'll use in every future lab — treat it like a real network design deliverable.\n\n**Pantheon requirements:**\n- Engineering VLAN 10: 150 hosts (use the smallest subnet that fits)\n- Servers VLAN 20: 50 hosts (use the smallest subnet that fits)\n- Management VLAN 30: 12 devices (network equipment only)\n- WAN link R1↔ISP: 2 endpoints\n- R1 Loopback0: management identifier (1 address, never goes down)\n\n**Complete the final plan:**\n\n| Segment | VLAN | Prefix chosen | Subnet | Gateway | Usable range | Host count |\n|---|---|---|---|---|---|---|\n| Engineering | 10 | /24 | 192.168.10.0/24 | 192.168.10.1 | .2–.254 | 253 |\n| Servers | 20 | /24 | 192.168.20.0/24 | 192.168.20.1 | .2–.254 | 253 |\n| Management | 30 | /28 | 192.168.30.0/28 | 192.168.30.1 | .2–.14 | 13 |\n| WAN | — | /30 | 203.0.113.0/30 | 203.0.113.2 (ISP) | .1–.2 | 2 |\n| R1 Loopback | — | /32 | 10.255.255.1/32 | N/A | .1 | 1 |\n\n**Explain each sizing decision in your notes:**\n- Engineering /24: 2^8 - 2 = 254 usable; 150 hosts fit with growth headroom\n- Servers /24: 2^8 - 2 = 254 usable; 50 hosts fit with growth headroom\n- Management /28: 2^4 - 2 = 14 usable; 12 devices fit with 2 spares (right-sized)\n- WAN /30: 2^2 - 2 = 2 usable; exactly right for R1 and ISP router\n- Loopback /32: A host route — the single address IS the entire subnet\n\n**Bonus:** A /27 would also fit management (30 hosts). Why choose /28 instead? (Answer: We only have 12 devices now and future growth in a management segment is unlikely — right-sizing prevents accidental host connections to a network-device-only VLAN.)\n\nSave this table — it is your master reference for all future Pantheon labs.",
+      "hint": "For Engineering, a /25 only gives 126 usable hosts — not enough for 150. So /24 is required. For Servers, a /26 gives 62 hosts — enough for 50 with some growth, but /24 gives more room. In real designs you'd often choose /26 to conserve addresses; in this lab we use /24 for simplicity. Either is valid if you justify it.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Final Pantheon VLSM plan complete",
+        "description": "Notes show the complete 5-row Pantheon VLSM plan with prefix, subnet, gateway, usable range, and host count for each segment. Written justification for each prefix length selection, including why /28 was chosen over /27 for Management."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "Your manager pushed back: 'Stop wasting a /24 on 4 switches.' Before you configure a single Cisco IOS interface, you need to right-size every subnet using VLSM. The mask you choose here (`ip address x.x.x.x 255.x.x.x`) is the one you'll type on every interface — get it wrong now and you'll be reconfiguring devices later.",
+      "objective": "Master CIDR and subnet calculations, apply VLSM to minimize address waste, and finalize the Pantheon plan. Use Cisco IOS dotted-decimal mask notation throughout.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Understand CIDR notation and subnet masks.** In Cisco IOS, you specify subnet masks in dotted decimal format: `ip address 192.168.10.1 255.255.255.0`. The prefix `/24` and the mask `255.255.255.0` are equivalent.\n\n**Key prefix lengths:**\n\n| Prefix | Dotted Decimal | Usable hosts | Cisco IOS use |\n|---|---|---|---|\n| /24 | 255.255.255.0 | 254 | Standard LAN (VLAN SVI) |\n| /25 | 255.255.255.128 | 126 | Split /24 |\n| /26 | 255.255.255.192 | 62 | Small VLAN |\n| /27 | 255.255.255.224 | 30 | Small dept |\n| /28 | 255.255.255.240 | 14 | Management VLAN |\n| /30 | 255.255.255.252 | 2 | P2P between routers |\n| /32 | 255.255.255.255 | 1 (host route) | Loopback, static host |\n\nCisco IOS accepts both dotted decimal and CIDR on interfaces:\n- `ip address 192.168.10.1 255.255.255.0` ← traditional\n- Some IOS versions also accept `/24` on subinterfaces\n\nWildcard masks (used in OSPF network statements and ACLs) are the inverse of subnet masks:\n- /24 mask `255.255.255.0` → wildcard `0.0.0.255`\n- /28 mask `255.255.255.240` → wildcard `0.0.0.15`\n\nPractice — convert:\n1. `/26` → dotted decimal mask AND wildcard\n2. `/28` → dotted decimal mask AND wildcard\n3. `/30` → dotted decimal mask AND wildcard",
+          "hint": "Wildcard = bitwise inverse of mask. For /26: mask last octet = 192 = 11000000; inverse = 00111111 = 63 → wildcard `0.0.0.63`. For OSPF `network 192.168.10.0 0.0.0.255 area 0` — the wildcard `0.0.0.255` matches any host in the 192.168.10.x range.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Prefix-to-mask and wildcard table complete",
+            "description": "Notes show prefix length, dotted-decimal mask, and wildcard mask for /24 through /32. Correct conversions for /26, /28, /30 including both mask and wildcard."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Calculate subnet properties: network, broadcast, first host, last host, host count.** These 5 values describe any subnet completely.\n\n**Method for `192.168.10.75/26`:**\n- Mask `/26` = `255.255.255.192`; last octet = 192\n- Block size = 256 - 192 = **64**\n- Subnet start: 75 ÷ 64 → block 1 → starts at **64**\n- Network: `192.168.10.64` | Broadcast: `192.168.10.127` | First: `.65` | Last: `.126` | Hosts: 62\n\n**Practice:**\n1. `192.168.10.50 / 255.255.255.0`\n2. `192.168.30.10 / 255.255.255.240`\n3. `203.0.113.1 / 255.255.255.252`\n4. `10.255.255.1 / 255.255.255.255`\n\n**Answers:**\n1. Network: .0, BC: .255, First: .1, Last: .254, Hosts: 254\n2. Network: .0, BC: .15, First: .1, Last: .14, Hosts: 14\n3. Network: .0, BC: .3, First: .1, Last: .2, Hosts: 2\n4. Network/BC/First/Last: all .1, Hosts: 1\n\nOn Cisco IOS, verify an assigned subnet:\n```\nshow ip interface GigabitEthernet0/0\n```\nOutput shows: `Internet address is 192.168.10.1/24`, broadcast `.255.255`, mask `255.255.255.0`.",
+          "hint": "Block size shortcut: 256 minus the last non-255 octet of the mask. For `255.255.255.240`: block = 256 - 240 = 16. For `255.255.255.252`: block = 256 - 252 = 4. For `255.255.255.0`: block = 256 - 0... wait, that's 256 — meaning the entire last octet is the host portion, so there's only one subnet in the .x range (the /24 itself).",
+          "validation": {
+            "type": "manual_check",
+            "value": "Subnet property calculations correct",
+            "description": "Notes show all 5 properties for all 4 practice problems using Cisco dotted-decimal masks. Block size derivation method documented."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Divide a /24 into smaller subnets.** Each prefix length increase doubles the subnet count and halves the host count.\n\n**Dividing `192.168.10.0/24` — Cisco IOS mask format:**\n\n| Split | Subnets | Hosts each | First 2 subnets (Cisco notation) |\n|---|---|---|---|\n| /25 | 2 | 126 | `192.168.10.0 255.255.255.128` | `192.168.10.128 255.255.255.128` |\n| /26 | 4 | 62 | `192.168.10.0 255.255.255.192` | `192.168.10.64 255.255.255.192` |\n| /27 | 8 | 30 | `192.168.10.0 255.255.255.224` | `192.168.10.32 255.255.255.224` |\n| /28 | 16 | 14 | `192.168.10.0 255.255.255.240` | `192.168.10.16 255.255.255.240` |\n| /30 | 64 | 2 | `192.168.10.0 255.255.255.252` | `192.168.10.4 255.255.255.252` |\n\n**Practice:** List all 4 subnets created by splitting `192.168.20.0/24` into `/26` subnets. For each subnet, provide the network address, broadcast, and valid host range in Cisco `ip address` format.\n\n**Example answer for the first subnet:**\n- Network: `192.168.20.0`, BC: `192.168.20.63`, Hosts: `.1`–`.62`\n- Cisco IOS config: `ip address 192.168.20.1 255.255.255.192`",
+          "hint": "All four /26 subnets of 192.168.20.0/24: .0/26, .64/26, .128/26, .192/26. Block size = 64. Each starts at a multiple of 64. If a router interface needs to be the gateway for the second /26, the config would be: `ip address 192.168.20.65 255.255.255.192` (first usable host in the .64/26 block).",
+          "validation": {
+            "type": "manual_check",
+            "value": "192.168.20.0/24 divided into /26 subnets — Cisco format",
+            "description": "Notes show all 4 /26 subnets with network, broadcast, host range, and Cisco IOS `ip address` format for each gateway. Block size method documented."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Apply VLSM — right-size every Pantheon segment.** VLSM means using different-length masks for different segments. The goal is zero wasted addresses and no overlapping subnets.\n\n**VLSM rules:**\n1. Sort segments by required host count — largest first\n2. Choose the smallest prefix that fits (minimum usable hosts ≥ requirement)\n3. Assign sequentially — each subnet starts immediately after the previous ends\n4. Never overlap subnets\n\n**Cisco IOS VLSM example — allocating from 192.168.0.0/20:**\n\n| Segment | Need | Prefix | Mask | Network |\n|---|---|---|---|---|\n| Data Center | 400 | /23 | 255.255.254.0 | 192.168.0.0 |\n| Office A | 100 | /25 | 255.255.255.128 | 192.168.2.0 |\n| Office B | 50 | /26 | 255.255.255.192 | 192.168.2.128 |\n| Management | 10 | /28 | 255.255.255.240 | 192.168.2.192 |\n| P2P Link | 2 | /30 | 255.255.255.252 | 192.168.2.208 |\n\n**Practice:** Allocate from `172.16.0.0/20` (largest-first VLSM):\n- Warehouse: 180 hosts\n- Sales: 60 hosts\n- Finance: 25 hosts\n- Servers: 10 hosts\n- Router link: 2 hosts\n\nFor each, provide: segment, host requirement, prefix, Cisco dotted-decimal mask, and assigned network address.",
+          "hint": "For 180 hosts: minimum prefix is /24 (254 hosts ≥ 180). /25 only gives 126 — not enough. For 60 hosts: /26 gives 62 — barely enough. For 25 hosts: /27 gives 30 — fits. For 10 hosts: /28 gives 14 — fits. For 2 hosts: /30 gives exactly 2. Always verify: 2^host_bits - 2 ≥ requirement.",
+          "validation": {
+            "type": "manual_check",
+            "value": "VLSM allocation from 172.16.0.0/20 complete — Cisco format",
+            "description": "Notes show all 5 segments allocated largest-first from 172.16.0.0/20. Each entry has prefix, Cisco dotted-decimal mask, network address, and host count verification. No overlaps confirmed."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Finalize the Pantheon VLSM addressing plan in Cisco IOS format.** This is your master reference document for every future lab. Use the Cisco IOS `ip address <address> <mask>` format.\n\n**Final Pantheon plan:**\n\n| Segment | VLAN | Prefix | Mask | Network | Gateway config (Cisco IOS) |\n|---|---|---|---|---|---|\n| Engineering | 10 | /24 | 255.255.255.0 | 192.168.10.0 | `ip address 192.168.10.1 255.255.255.0` |\n| Servers | 20 | /24 | 255.255.255.0 | 192.168.20.0 | `ip address 192.168.20.1 255.255.255.0` |\n| Management | 30 | /28 | 255.255.255.240 | 192.168.30.0 | `ip address 192.168.30.1 255.255.255.240` |\n| WAN (R1) | — | /30 | 255.255.255.252 | 203.0.113.0 | `ip address 203.0.113.1 255.255.255.252` |\n| Loopback | — | /32 | 255.255.255.255 | 10.255.255.1 | `ip address 10.255.255.1 255.255.255.255` |\n\nVerify the OSPF wildcard masks you'll need later:\n- Engineering /24: wildcard `0.0.0.255` → `network 192.168.10.0 0.0.0.255 area 0`\n- Management /28: wildcard `0.0.0.15` → `network 192.168.30.0 0.0.0.15 area 0`\n- Loopback /32: wildcard `0.0.0.0` → `network 10.255.255.1 0.0.0.0 area 0`\n\nSave this table as your lab reference. Every future `ip address` command on R1, SW1, SW2, SW3 will come from this plan.",
+          "hint": "The /28 for Management has usable range .1–.14 (network is .0, broadcast is .15). You're assigning .1 to R1's SVI, .10 to SW1, .11 to SW2, .12 to SW3 — all within the valid range. If someone accidentally configured .15 on a switch, that would be the broadcast address and the interface would fail to respond.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Final Pantheon VLSM plan in Cisco IOS format complete",
+            "description": "Notes show complete 5-row plan with Cisco IOS `ip address` command for each segment's gateway. OSPF wildcard masks calculated for all 3 routed segments. Sizing justification written for each."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "Your manager pushed back: 'Stop wasting a /24 on 4 switches.' Before configuring any Junos interface with `set interfaces ge-0/0/0 unit 0 family inet address`, you need the right prefix for each segment. Junos natively uses CIDR prefix notation — the plan you build here maps directly to every `set` command that follows.",
+      "objective": "Master CIDR subnet calculations, apply VLSM, and finalize the Pantheon plan using Junos prefix-style notation (`x.x.x.x/prefix`).",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Understand CIDR notation and subnet masks — Junos prefix style.** Junos always uses CIDR prefix notation (`/24`) rather than dotted-decimal masks — both for interface configuration and routing.\n\n**Key prefix lengths:**\n\n| Prefix | Dotted Decimal | Usable hosts | Junos use |\n|---|---|---|---|\n| /24 | 255.255.255.0 | 254 | Standard LAN |\n| /25 | 255.255.255.128 | 126 | Split /24 |\n| /26 | 255.255.255.192 | 62 | Small VLAN |\n| /28 | 255.255.255.240 | 14 | Management |\n| /30 | 255.255.255.252 | 2 | P2P links |\n| /32 | 255.255.255.255 | 1 | Loopback |\n\nJunos interface address configuration:\n```\nset interfaces ge-0/0/0 unit 0 family inet address 192.168.10.1/24\n```\n\nJunos prefix-list (used in routing policies and firewall filters):\n```\nset policy-options prefix-list INTERNAL 192.168.0.0/16\nset policy-options prefix-list INTERNAL 10.0.0.0/8\n```\n\nJunos route filter in a policy (uses `exact`, `longer`, `orlonger`):\n```\nterm MATCH_ENGINEERING {\n    from {\n        route-filter 192.168.10.0/24 exact;\n    }\n    then accept;\n}\n```\n\nPractice — convert:\n1. `/26` → dotted decimal mask\n2. `/28` → dotted decimal mask\n3. `/30` → dotted decimal mask",
+          "hint": "Junos routing policies use `route-filter` with match types: `exact` (exact prefix match), `longer` (more specific than this prefix), `orlonger` (this prefix or more specific). Understanding prefix lengths is essential to writing correct route policies. A `route-filter 192.168.0.0/16 longer` matches any prefix that is a subset of 192.168.0.0/16 — like /24 subnets.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Prefix-to-mask table and Junos policy syntax documented",
+            "description": "Notes show /24 through /32 with dotted-decimal masks and usable hosts. Junos interface address syntax and route-filter syntax documented. Correct dotted-decimal for /26, /28, /30."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Calculate subnet properties using Junos prefix notation.** Junos displays routes and addresses as `x.x.x.x/prefix` — always CIDR, never dotted-decimal masks.\n\n**Method for `192.168.10.75/26`:**\n- Block size = 256 - 192 = 64\n- Subnet start: 75 ÷ 64 → block 1 → starts at 64\n- Network: `192.168.10.64/26` | Broadcast: `192.168.10.127` | First: `.65` | Last: `.126` | Hosts: 62\n\n**Practice:**\n1. `192.168.10.50/24`\n2. `192.168.30.10/28`\n3. `203.0.113.1/30`\n4. `10.255.255.1/32`\n\n**Answers:**\n1. Network: `192.168.10.0/24`, BC: .255, First: .1, Last: .254, Hosts: 254\n2. Network: `192.168.30.0/28`, BC: .15, First: .1, Last: .14, Hosts: 14\n3. Network: `203.0.113.0/30`, BC: .3, First: .1, Last: .2, Hosts: 2\n4. Network: `10.255.255.1/32`, Hosts: 1\n\nVerify in Junos after configuration:\n```\nshow interfaces ge-0/0/0 terse\nshow route 192.168.10.75\n```",
+          "hint": "In Junos `show route`, you'll see the subnet displayed as `192.168.10.0/24` — the network address with prefix length. Junos always displays the network address (not the host address) as the route identifier. If you see `192.168.10.75/24`, that's unusual — Junos normally normalizes to the network address.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Subnet property calculations correct — Junos prefix format",
+            "description": "Notes show all 5 properties for all 4 practice problems. Network addresses written in Junos `x.x.x.x/prefix` format. Junos verification commands noted."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Divide a /24 into smaller subnets — Junos prefix format.** Each prefix length increase doubles the subnet count and halves hosts.\n\n**Dividing `192.168.10.0/24`:**\n\n| Split | Subnets | Hosts each | Junos address syntax example |\n|---|---|---|---|\n| /25 | 2 | 126 | `192.168.10.1/25` |\n| /26 | 4 | 62 | `192.168.10.65/26` (gateway in 2nd /26) |\n| /27 | 8 | 30 | `192.168.10.33/27` (gateway in 2nd /27) |\n| /28 | 16 | 14 | `192.168.10.1/28` |\n| /30 | 64 | 2 | `192.168.10.1/30` |\n\n**Practice:** List all 4 subnets from `192.168.20.0/24` divided into `/26`. For each subnet provide the Junos prefix notation for the gateway address.\n\n1. `192.168.20.0/26` → gateway: `192.168.20.1/26`\n2. `192.168.20.64/26` → gateway: `192.168.20.65/26`\n3. `192.168.20.128/26` → gateway: `192.168.20.129/26`\n4. `192.168.20.192/26` → gateway: `192.168.20.193/26`\n\nIn Junos, the gateway config for subnet 2 would be:\n```\nset interfaces irb unit 20 family inet address 192.168.20.65/26\n```\n(Juniper uses `irb` interfaces for Layer 3 switching, equivalent to Cisco SVI.)",
+          "hint": "Juniper uses `irb` (Integrated Routing and Bridging) interfaces on EX switches for VLAN routing, where Cisco uses SVI (`interface vlan X`). The IP configuration syntax is the same concept: `set interfaces irb unit <vlan-id> family inet address <ip/prefix>`. The gateway is always the first usable host in the subnet.",
+          "validation": {
+            "type": "manual_check",
+            "value": "192.168.20.0/24 divided into /26 subnets — Junos format",
+            "description": "Notes show all 4 /26 subnets with Junos gateway address syntax (`x.x.x.x/26`). Junos `irb` interface concept documented as equivalent to Cisco SVI."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Apply VLSM — right-size every segment using Junos prefix notation.**\n\nVLSM rules:\n1. List segments largest-to-smallest by host requirement\n2. Choose smallest prefix that fits: 2^host_bits - 2 ≥ requirement\n3. Assign sequentially, no overlaps\n\n**VLSM example from `192.168.0.0/20` — Junos format:**\n\n| Segment | Need | Prefix | Junos network |\n|---|---|---|---|\n| Data Center | 400 | /23 | `192.168.0.0/23` |\n| Office A | 100 | /25 | `192.168.2.0/25` |\n| Office B | 50 | /26 | `192.168.2.128/26` |\n| Management | 10 | /28 | `192.168.2.192/28` |\n| P2P Link | 2 | /30 | `192.168.2.208/30` |\n\nJunos routing: once interfaces are configured with these prefixes, Junos automatically installs `Direct` routes for each connected subnet in the routing table. Verify:\n```\nshow route protocol direct\n```\n\n**Practice:** Allocate from `172.16.0.0/20` — Junos prefix notation:\n- Warehouse: 180 hosts\n- Sales: 60 hosts\n- Finance: 25 hosts\n- Servers: 10 hosts\n- Router link: 2 hosts",
+          "hint": "After configuring Junos interfaces, run `show route protocol direct` to see all directly connected subnet routes. Each configured `family inet address` creates one `Direct` route for the network. This is how you verify VLSM was correctly applied — each subnet shows up as a separate route.",
+          "validation": {
+            "type": "manual_check",
+            "value": "VLSM allocation from 172.16.0.0/20 complete — Junos format",
+            "description": "Notes show all 5 segments in Junos prefix notation with network address, prefix length, host count verification, and no overlaps. Junos `show route protocol direct` verification command documented."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Finalize the Pantheon VLSM addressing plan in Junos format.** This is the master reference for every Junos `set interfaces` command that follows.\n\n**Final Pantheon plan — Junos configuration syntax:**\n\n| Segment | VLAN | Prefix | Junos gateway config |\n|---|---|---|---|\n| Engineering | 10 | /24 | `set interfaces irb unit 10 family inet address 192.168.10.1/24` |\n| Servers | 20 | /24 | `set interfaces irb unit 20 family inet address 192.168.20.1/24` |\n| Management | 30 | /28 | `set interfaces irb unit 30 family inet address 192.168.30.1/28` |\n| WAN (R1) | — | /30 | `set interfaces ge-0/0/0 unit 0 family inet address 203.0.113.1/30` |\n| Loopback | — | /32 | `set interfaces lo0 unit 0 family inet address 10.255.255.1/32` |\n\nJunos routing policy to advertise only internal subnets (you'll use this in OSPF/BGP modules):\n```\nset policy-options prefix-list PANTHEON-INTERNAL 192.168.10.0/24\nset policy-options prefix-list PANTHEON-INTERNAL 192.168.20.0/24\nset policy-options prefix-list PANTHEON-INTERNAL 192.168.30.0/28\nset policy-options prefix-list PANTHEON-INTERNAL 10.255.255.1/32\n```\n\nSave this table as your lab reference document.",
+          "hint": "In Junos, the loopback `lo0` interface is always `up/up` — it never has a physical link dependency. Assigning `10.255.255.1/32` here gives R1 a permanent management address you can always SSH to. In production, loopback addresses are used as BGP peer addresses because they're stable even if one physical interface goes down.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Final Pantheon VLSM plan in Junos format complete",
+            "description": "Notes show complete 5-row plan with Junos `set interfaces` syntax for each gateway. Prefix-list configuration for Pantheon subnets documented. Sizing justification written for each segment."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "Your manager pushed back: 'Stop wasting a /24 on 4 switches.' Before configuring any Arista EOS interface with `ip address x.x.x.x/prefix`, you need the right prefix for each segment. Arista uses CIDR prefix notation identical to Juniper, with a Cisco-familiar CLI structure — making your VLSM plan map directly to EOS configuration.",
+      "objective": "Master CIDR subnet calculations, apply VLSM, and finalize the Pantheon plan using Arista EOS prefix-style notation (`x.x.x.x/prefix`).",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Understand CIDR notation and subnet masks — Arista EOS style.** Arista EOS uses CIDR prefix notation for interface IPs, ACLs, and routing: `ip address 192.168.10.1/24`.\n\n**Key prefix lengths:**\n\n| Prefix | Dotted Decimal | Usable hosts | Arista EOS use |\n|---|---|---|---|\n| /24 | 255.255.255.0 | 254 | Standard VLAN (SVI) |\n| /25 | 255.255.255.128 | 126 | Split /24 |\n| /26 | 255.255.255.192 | 62 | Small VLAN |\n| /28 | 255.255.255.240 | 14 | Management |\n| /30 | 255.255.255.252 | 2 | P2P links |\n| /32 | 255.255.255.255 | 1 | Loopback |\n\nArista EOS interface config:\n```\ninterface Ethernet1\n   ip address 192.168.10.1/24\n```\n\nArista EOS ACL (uses prefix notation):\n```\nip access-list INTERNAL_ONLY\n   permit ip 192.168.0.0/16 any\n   deny ip any any\n```\n\nArista EOS prefix-list:\n```\nip prefix-list PANTHEON-SUBNETS\n   seq 10 permit 192.168.10.0/24\n   seq 20 permit 192.168.20.0/24\n   seq 30 permit 192.168.30.0/28\n```\n\nPractice — convert: `/26` | `/28` | `/30` → dotted decimal masks",
+          "hint": "Arista EOS prefix-list `seq` numbers work like access-list sequence numbers — they determine the order of evaluation. Unlike Cisco IOS ACLs which require full rewrite to reorder, Arista prefix-lists can be modified in-place by inserting a new sequence number between existing ones.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Prefix-to-mask table and Arista EOS syntax documented",
+            "description": "Notes show /24 through /32 with dotted-decimal masks and usable hosts. Arista EOS `ip address x/prefix`, ACL, and prefix-list syntax documented. Correct dotted-decimal for /26, /28, /30."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Calculate subnet properties — Arista EOS prefix format.** Properties to derive: network, broadcast, first host, last host, usable count.\n\n**Method for `192.168.10.75/26`:**\n- Block size = 256 - 192 = 64; host 75 is in block starting at 64\n- Network: `192.168.10.64/26` | BC: `.127` | First: `.65` | Last: `.126` | Hosts: 62\n\n**Practice:**\n1. `192.168.10.50/24`\n2. `192.168.30.10/28`\n3. `203.0.113.1/30`\n4. `10.255.255.1/32`\n\n**Answers:**\n1. Network: `192.168.10.0/24`, BC: .255, First: .1, Last: .254, Hosts: 254\n2. Network: `192.168.30.0/28`, BC: .15, First: .1, Last: .14, Hosts: 14\n3. Network: `203.0.113.0/30`, BC: .3, First: .1, Last: .2, Hosts: 2\n4. Network: `10.255.255.1/32`, Hosts: 1\n\nVerify in Arista EOS after configuration:\n```\nshow ip interface brief\nshow ip route 192.168.10.75\n```",
+          "hint": "Arista EOS `show ip route` output looks nearly identical to Cisco IOS — same format, same columns. A route marked `C` is a Connected route (directly configured interface). A `L` route is a Local route (the exact host address on the interface). Both are created automatically when you configure `ip address x.x.x.x/prefix`.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Subnet property calculations correct — Arista prefix format",
+            "description": "Notes show all 5 properties for all 4 practice problems. Network addresses written in Arista prefix format. Arista EOS verification commands noted."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Divide a /24 into smaller subnets — Arista EOS format.** Each prefix length increase doubles subnets and halves hosts.\n\n**Dividing `192.168.10.0/24` — Arista EOS SVI gateway syntax:**\n\n| Split | Subnets | Hosts each | Arista SVI config example |\n|---|---|---|---|\n| /25 | 2 | 126 | `interface Vlan10` → `ip address 192.168.10.1/25` |\n| /26 | 4 | 62 | `interface Vlan10` → `ip address 192.168.10.1/26` |\n| /28 | 16 | 14 | `interface Vlan30` → `ip address 192.168.30.1/28` |\n| /30 | 64 | 2 | `interface Ethernet1` → `ip address 203.0.113.1/30` |\n\nNote: Arista uses `interface Vlan<id>` (with capital V) for SVIs — identical in concept to Cisco `interface vlan <id>`, just capital V in Arista.\n\n**Practice:** List all 4 subnets from `192.168.20.0/24` divided into `/26`. Provide the Arista EOS SVI config for each gateway.\n\n1. `192.168.20.0/26` → `ip address 192.168.20.1/26`\n2. `192.168.20.64/26` → `ip address 192.168.20.65/26`\n3. `192.168.20.128/26` → `ip address 192.168.20.129/26`\n4. `192.168.20.192/26` → `ip address 192.168.20.193/26`",
+          "hint": "Arista SVI syntax `interface Vlan10` (capital V, no space before number) is a common typo trap. `interface vlan10` or `interface Vlan 10` may or may not work depending on EOS version — always use `interface Vlan10` to be safe. Verify with `show vlan` and `show interface Vlan10`.",
+          "validation": {
+            "type": "manual_check",
+            "value": "192.168.20.0/24 divided into /26 subnets — Arista format",
+            "description": "Notes show all 4 /26 subnets with Arista EOS SVI `ip address x.x.x.x/26` syntax for each gateway. Block size method documented."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Apply VLSM — right-size every segment using Arista EOS prefix notation.**\n\nVLSM process:\n1. Sort largest to smallest by host requirement\n2. Choose smallest prefix: 2^host_bits - 2 ≥ requirement\n3. Assign sequentially, no overlaps or gaps\n\n**VLSM example from `192.168.0.0/20` — Arista EOS:**\n\n| Segment | Need | Prefix | Arista interface config |\n|---|---|---|---|\n| Data Center | 400 | /23 | `ip address 192.168.0.1/23` |\n| Office A | 100 | /25 | `ip address 192.168.2.1/25` |\n| Office B | 50 | /26 | `ip address 192.168.2.129/26` |\n| Management | 10 | /28 | `ip address 192.168.2.193/28` |\n| P2P Link | 2 | /30 | `ip address 192.168.2.209/30` |\n\nAfter configuration, verify connected routes:\n```\nshow ip route connected\n```\n\n**Practice:** Allocate from `172.16.0.0/20` — Arista prefix notation:\n- Warehouse: 180 hosts | Sales: 60 hosts | Finance: 25 hosts | Servers: 10 hosts | Router link: 2 hosts",
+          "hint": "Arista `show ip route connected` shows only directly connected routes — the subnets whose interfaces are configured on this device. This is the fastest way to verify that VLSM subnets are correctly configured and that there are no overlaps (overlapping subnets would cause routing issues you'd see here first).",
+          "validation": {
+            "type": "manual_check",
+            "value": "VLSM allocation from 172.16.0.0/20 complete — Arista format",
+            "description": "Notes show all 5 segments in Arista prefix notation with network address, prefix, host count verification, no overlaps. Arista `show ip route connected` verification command documented."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Finalize the Pantheon VLSM addressing plan in Arista EOS format.** This is the master reference for every `ip address` command that follows.\n\n**Final Pantheon plan — Arista EOS configuration:**\n\n| Segment | VLAN | Prefix | Arista EOS gateway config |\n|---|---|---|---|\n| Engineering | 10 | /24 | `interface Vlan10` → `ip address 192.168.10.1/24` |\n| Servers | 20 | /24 | `interface Vlan20` → `ip address 192.168.20.1/24` |\n| Management | 30 | /28 | `interface Vlan30` → `ip address 192.168.30.1/28` |\n| WAN (R1) | — | /30 | `interface Ethernet1` → `ip address 203.0.113.1/30` |\n| Loopback | — | /32 | `interface Loopback0` → `ip address 10.255.255.1/32` |\n\nArista EOS prefix-list for future route filtering:\n```\nip prefix-list PANTHEON-INTERNAL\n   seq 10 permit 192.168.10.0/24\n   seq 20 permit 192.168.20.0/24\n   seq 30 permit 192.168.30.0/28\n   seq 40 permit 10.255.255.1/32\n```\n\nSave this table as your lab reference. Verify sizing justification for each segment in your notes.",
+          "hint": "The Management /28 usable range is 192.168.30.1–.14. You're assigning .1 (gateway), .10 (SW1), .11 (SW2), .12 (SW3). All within the /28 block (.0 network, .15 broadcast). If you accidentally typed `/29` for Management (6 usable hosts), you'd still fit 4 devices — but /28 gives you more headroom and is safer.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Final Pantheon VLSM plan in Arista EOS format complete",
+            "description": "Notes show complete 5-row plan with Arista EOS `ip address x/prefix` syntax for each interface. Prefix-list configuration for Pantheon subnets documented. Sizing justification written for each segment."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

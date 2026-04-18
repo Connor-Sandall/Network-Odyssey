@@ -1,0 +1,215 @@
+{
+  "id": "cisco/networking-foundations/network-devices/hubs-switches-routers",
+  "title": "Hubs, Switches, and Routers",
+  "difficulty": "easy",
+  "xpReward": 150,
+  "track": "cisco",
+  "topology": {
+    "startingState": "Pantheon Day 0 — R1, SW1, SW2, and SW3 are powered on in GNS3. Devices are connected by links but have zero configuration. All interfaces are administratively down.",
+    "endingState": "No configuration changes — L2/L3 device roles and forwarding concepts verified by reading device output in GNS3.",
+    "diagramRef": "getting-started/Pantheon-day0.png",
+    "devices": ["R1", "SW1", "SW2", "SW3"]
+  },
+  "emulationSoftware": "GNS3",
+  "scenario": "You've named every OSI layer, calculated subnets, and designed the Pantheon address plan. Now your manager points at the GNS3 canvas — four powered-on boxes, zero config — and says: 'Walk me through what each device does when a frame hits it.' Before typing a single command, you need to understand the forwarding logic inside each device. Get this wrong and you'll spend weeks debugging problems rooted in a Layer 2 misconception.",
+  "objective": "Understand how hubs, switches, and routers make forwarding decisions. Learn MAC address table learning, ARP resolution, and how routers separate broadcast domains. Observe each behavior using live device output in GNS3.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Hubs: the repeater that started it all.** A hub is a Layer 1 device — a dumb repeater. When a frame arrives on any port, the hub broadcasts it out every other port regardless of the destination MAC. Devices must take turns transmitting.\n\n**Hub properties:**\n\n| Property | Value |\n|---|---|\n| OSI Layer | Layer 1 (Physical) |\n| Forwarding decision | None — repeats to all ports |\n| Collision domains | 1 (all ports share one) |\n| Broadcast domains | 1 |\n| Duplex | Half-duplex only |\n| Visibility | Every device sees every frame |\n\n**CSMA/CD (Carrier Sense Multiple Access with Collision Detection):**\n1. Before transmitting, a device listens for an idle channel (Carrier Sense)\n2. If idle, transmit. If two devices transmit simultaneously → **collision**\n3. Both devices detect the collision and send a jam signal\n4. Each waits a random backoff period, then retransmits\n\nOn a 10-port hub with 10 devices, if any two devices transmit simultaneously, a collision occurs. Effective throughput drops dramatically as device count grows.\n\n**Why hubs are obsolete:**\n- Half-duplex only → cannot send and receive simultaneously\n- Single collision domain → performance degrades linearly with device count\n- No security → every device can capture every other device's traffic (a sniffer on any port sees everything)\n- Replaced entirely by switches in the late 1990s\n\n**Where hubs still matter:**\n- CCNA, JNCIA, and JNCIP-ENT exams test hub behavior\n- Wi-Fi (802.11) shares hub-like characteristics: all devices on the same channel compete for the shared RF medium\n- Any half-duplex symptom on a switch port indicates hub-like behavior (see Task 4)\n\nIn your notes: Write the 3 defining properties of a hub (Layer 1, single collision domain, broadcasts to all ports). Explain in one sentence why CSMA/CD was necessary.",
+      "hint": "Wireless (Wi-Fi) networks behave like a hub at the physical layer — all devices on the same channel and SSID compete for airtime using CSMA/CA (Collision Avoidance, not Detection, because wireless cannot detect collisions while transmitting). This is why Wi-Fi performance degrades on crowded networks and why 5 GHz channels outperform 2.4 GHz (fewer devices, less competition).",
+      "validation": {
+        "type": "manual_check",
+        "value": "Hub properties and CSMA/CD documented",
+        "description": "Notes show hub properties table (OSI layer, forwarding, collision/broadcast domains, duplex). CSMA/CD process described in 4 steps. Written reason for hub obsolescence. Wi-Fi analog noted."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Switches: Layer 2 intelligence.** A switch is a Layer 2 device that makes per-port forwarding decisions based on MAC addresses. It learns which devices are on which ports and forwards frames only to the correct destination — not to everyone.\n\n**How a switch learns and forwards:**\n\n1. **Learning:** When a frame arrives, the switch reads the SOURCE MAC and records: `Source MAC → ingress port` in the MAC address table. Entries age out after ~300 seconds of inactivity.\n\n2. **Forwarding (known unicast):** Switch looks up the DESTINATION MAC. If found → forward out only that port.\n\n3. **Flooding (unknown unicast):** Destination MAC is NOT in the table → flood the frame out all ports except the ingress port. Temporary behavior until the destination responds.\n\n4. **Broadcasting:** Destination MAC `FF:FF:FF:FF:FF:FF` → always flood out all ports (except ingress). ARP requests use this.\n\n5. **Filtering:** If source and destination MAC are on the same port → drop the frame (don't forward).\n\n**Switch vs Hub comparison:**\n\n| Property | Hub | Switch |\n|---|---|---|\n| OSI Layer | L1 | L2 |\n| Forwarding decision | Floods everything | MAC-based per-port |\n| Collision domains | 1 shared | 1 per port |\n| Broadcast domains | 1 | 1 (unless VLANs) |\n| Duplex | Half only | Full duplex per port |\n| Security | None | Port isolation |\n\n**Key insight 1:** Each switch port is its own collision domain. Two devices on different switch ports can transmit simultaneously — no collision. Full duplex becomes possible.\n\n**Key insight 2:** All switch ports share one broadcast domain unless VLANs are configured. ARP requests from any PC flood to every device on SW1, SW2, and SW3. VLANs fix this in the LAN Fundamentals module.\n\n**Practice:** SW1 has 4 devices on ports Gi0/1–Gi0/4. No traffic has been sent yet.\n- PC-A (MAC: aa:bb:cc:00:00:01) sends a frame to PC-C (MAC: aa:bb:cc:00:00:03)\n- Question 1: Does the switch know where PC-C is? What does it do?\n- Question 2: PC-C replies to PC-A. What does the switch do with PC-C's MAC?\n- Question 3: PC-A now sends another frame to PC-C. What does the switch do differently this time?\n\nWrite the answers in your notes. Then draw a MAC address table showing its state after both frames have been exchanged.",
+      "hint": "Unknown unicast flooding is NOT the same as broadcasting. A broadcast has destination FF:FF:FF:FF:FF:FF and is always flooded. Unknown unicast flooding happens temporarily for unicast frames when the destination MAC isn't yet in the table — once the switch learns the destination (via a return frame or any traffic from that device), flooding stops for that destination.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Switch MAC learning process understood",
+        "description": "Notes show 5-step switch forwarding process (learn, forward known unicast, flood unknown unicast, broadcast, filter). Hub vs switch comparison table. Answers to all 3 practice questions. MAC address table drawn after both frames exchanged."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Routers: Layer 3 network separation.** A router is a Layer 3 device that forwards packets based on IP addresses. Unlike a switch, a router strips the incoming Ethernet frame at Layer 2, reads the IP header at Layer 3, makes a routing decision, and re-encapsulates with a new Ethernet frame for the next hop.\n\n**Router forwarding process (8 steps):**\n1. Frame arrives on an interface\n2. Check destination MAC — if it matches this router's MAC, de-encapsulate (strip Ethernet header)\n3. Read the destination IP from the IP header\n4. Look up destination IP in the routing table (longest prefix match wins)\n5. Determine outgoing interface and next-hop IP\n6. Check ARP cache for next-hop MAC. If not found, send ARP request\n7. Re-encapsulate with new Ethernet header: src MAC = this interface's MAC, dst MAC = next-hop MAC\n8. Forward the frame\n\n**Critical property: routers block broadcasts.** An ARP request from 192.168.10.10 does NOT cross R1 into 192.168.20.0/24. This is why every host needs a **default gateway** — it points to R1, which handles off-subnet forwarding.\n\n**The complete ARP + routing chain (PC1 → Server1):**\n\n```\nPC1 (192.168.10.10) → Server1 (192.168.20.10)\n\nStep 1: PC1 checks: is 192.168.20.10 on my /24? No.\nStep 2: PC1 ARPs for its default gateway 192.168.10.1 (R1)\nStep 3: R1 replies → PC1 learns R1's MAC\nStep 4: PC1 sends frame:\n  src MAC=PC1-MAC, dst MAC=R1-MAC\n  src IP=192.168.10.10, dst IP=192.168.20.10\nStep 5: R1 receives, de-encapsulates at L2, reads L3 header\nStep 6: R1 routing table: 192.168.20.0/24 is directly connected → exit via G0/1\nStep 7: R1 ARPs for Server1 (192.168.20.10) on G0/1 interface\nStep 8: R1 re-encapsulates and forwards:\n  src MAC=R1-G0/1-MAC, dst MAC=Server1-MAC\n  src IP=192.168.10.10 (UNCHANGED), dst IP=192.168.20.10 (UNCHANGED)\n```\n\n**The IP addresses did NOT change at step 8.** Only the Ethernet headers changed. This is Layer 3 routing — the IP packet survives unchanged across hops; only the L2 encapsulation changes at each router.\n\nIP addresses change ONLY at a NAT boundary (which you'll configure in Router Basics).\n\nIn your notes: Draw the 8-step routing chain. Circle which addresses change at the router hop and which don't.",
+      "hint": "The most common misconception is expecting the IP source address to change at the router (confusing routing with NAT). In normal routing: IP addresses stay constant across all hops. MAC addresses change at every hop. This is why Wireshark on the server segment shows PC1's original source IP but the router's MAC as the Layer 2 source — the router changed the frame wrapper but not the packet inside.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Router forwarding and ARP chain documented",
+        "description": "Notes show 8-step router forwarding process. Full ARP + routing chain for PC1→Server1 drawn with addresses labeled at each step. Addresses that change (MAC) vs stay constant (IP) are explicitly identified."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Lab: observe forwarding tables on every Pantheon device.** Open your GNS3 Pantheon project. Start R1, SW1, SW2, and SW3. Connect to each console and run the show commands below. Document all output in your notes.\n\n**On SW1 (Layer 2 switch):**\n```\nshow mac address-table\nshow mac address-table aging-time\nshow interfaces status\n```\nNote: the MAC table may already contain entries from STP BPDUs or CDP hellos — even before you've sent any user traffic.\n\n**On R1 (Layer 3 router):**\n```\nshow ip route\nshow arp\nshow ip interface brief\n```\n\n**After running all commands, answer in your notes:**\n1. How many MAC address table entries does SW1 have right now, and where did they come from?\n2. What does R1's routing table contain with no IP addresses configured?\n3. Why is R1's ARP table empty?\n4. What two routes will automatically appear in R1's routing table after you configure `192.168.10.1/24` on G0/0 and run `no shutdown`?\n5. How many broadcast domains exist in the current Pantheon topology? Why?\n\n**Pantheon topology roles — fill in this table in your notes:**\n\n| Device | OSI Layer | Primary role | Collision domains | Broadcast domains |\n|---|---|---|---|---|\n| Hub (hypothetical) | L1 | Repeat to all ports | 1 total | 1 |\n| SW1, SW2, SW3 | L2 | MAC-based forwarding | 1 per port | 1 (no VLANs yet) |\n| R1 | L3 | IP routing | 1 per interface | 1 per interface |\n\nFinally, run `show cdp neighbors` (or `show lldp neighbors`) on each device. Draw the physical adjacency diagram for the complete Pantheon topology.",
+      "hint": "If SW1's MAC table already has entries before you've done anything, it's because STP (Spanning Tree Protocol) BPDUs and CDP hellos are exchanged automatically on Cisco switches as soon as the devices boot. These frames cause MAC learning even without user traffic. This is normal and expected — the MAC table is always being populated by control-plane traffic.",
+      "validation": {
+        "type": "manual_check",
+        "value": "All device forwarding tables captured and analyzed",
+        "description": "Notes show output of show mac address-table and show interfaces status from SW1; show ip route, show arp, and show ip interface brief from R1. All 5 analysis questions answered correctly. Pantheon device roles table complete. Physical adjacency diagram drawn."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "R1 is a Cisco IOS router. SW1, SW2, SW3 are Cisco IOS switches. The Pantheon topology is wired, powered on, and unconfigured. Cisco IOS show commands are the lens through which you'll observe every forwarding concept before writing a single configuration line.",
+      "objective": "Understand hub, switch, and router forwarding logic. Verify each concept using Cisco IOS commands: show mac address-table on SW1, and show ip route / show arp on R1.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Hubs: what Cisco IOS replaced.** Cisco does not make hubs and IOS has no hub mode — every Cisco device operates at Layer 2 or above. But hub behavior matters for the CCNA exam and for diagnosing legacy environments.\n\nThe Cisco IOS symptom of hub-like behavior is a **duplex mismatch** on a switch port. Check duplex state:\n\n```\nshow interfaces GigabitEthernet0/0\n```\n\nLook for:\n- `Full Duplex, 1000Mbps` — healthy\n- `Half Duplex` — mismatch, fix required\n\nA duplex mismatch causes incrementing CRC errors and late collisions — the switch is operating as if it were on a hub segment:\n```\nshow interfaces GigabitEthernet0/0 | include duplex|CRC|collision\n```\n\nFix a duplex mismatch:\n```\ninterface GigabitEthernet0/0\n duplex auto\n speed auto\n```\n\nHub properties for CCNA:\n- Layer 1, single collision domain, repeats to all ports\n- CSMA/CD required: listen → transmit → detect collision → jam → backoff → retransmit\n- Half-duplex only — port cannot send and receive simultaneously\n- Every device on a hub can capture every other device's frames (sniffer on any port = full capture)",
+          "hint": "Duplex mismatch is one of the most common LAN problems in production. Symptom: link is up and pings work, but throughput is terrible (< 10% expected). Check `show interfaces` for incrementing CRC errors and late collisions. Fix: both sides to `duplex auto` or both to `duplex full`. Never set one side to `auto` and the other to `full` — that recreates the mismatch.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Hub properties and Cisco IOS duplex verification documented",
+            "description": "Notes show hub properties and CSMA/CD process. Cisco IOS `show interfaces` duplex verification commands documented. Duplex mismatch fix commands written."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Switches: Cisco IOS MAC address table.** On SW1, observe MAC address learning.\n\n**Step 1 — Check the initial table:**\n```\nshow mac address-table\n```\nOutput format:\n```\n          Mac Address Table\n-------------------------------------------\nVlan    Mac Address       Type        Ports\n----    -----------       --------    -----\n   1    0c00.abcd.ef01    DYNAMIC     Gi0/0\n   1    0c00.abcd.ef02    STATIC      Gi0/1\n```\nCisco MAC address format: `hhhh.hhhh.hhhh` (dotted quad hex).\nType: `DYNAMIC` = learned from traffic. `STATIC` = manually configured or set by system.\n\n**Step 2 — Useful filtering commands:**\n```\nshow mac address-table vlan 1\nshow mac address-table interface GigabitEthernet0/0\nshow mac address-table count\nshow mac address-table aging-time\n```\nDefault aging time: 300 seconds.\n\n**Step 3 — CDP neighbor discovery:**\n```\nshow cdp neighbors\nshow cdp neighbors detail\n```\nCDP (Cisco Discovery Protocol) runs automatically on all Cisco interfaces. It causes MAC learning immediately at boot — before any user traffic. CDP neighbor output shows device name, local port, remote port, device type, and IOS version.\n\n**Connecting MAC table to CDP:** When you run `show cdp neighbors` and see R1 on SW1's Gi0/0 port, and then check `show mac address-table interface GigabitEthernet0/0`, you'll find R1's MAC address was already learned via CDP hellos. This is why the MAC table is never fully empty on a running Cisco network.",
+          "hint": "Cisco MAC addresses in `show mac address-table` display as `0c00.abcd.ef01` (dotted quad, all lowercase). When you need to search for a specific MAC, make sure you're using the Cisco format: `show mac address-table address 0c00.abcd.ef01`. Converting from the IEEE format `0c:00:ab:cd:ef:01`: just remove the colons and add dots every 4 characters.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Cisco MAC address table observed and commands documented",
+            "description": "Notes show output of show mac address-table from SW1. Cisco MAC address format (dotted quad) documented. show cdp neighbors output captured. Connection between CDP hellos and MAC learning explained."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Routers: Cisco IOS routing table and ARP.** On R1, observe the baseline routing and ARP state.\n\n**Step 1 — Routing table:**\n```\nshow ip route\n```\nWith no configuration: `Gateway of last resort is not set` — empty table.\n\n**What appears after `ip address 192.168.10.1 255.255.255.0` + `no shutdown` on G0/0:**\n```\n     192.168.10.0/24 is variably subnetted, 2 subnets, 2 masks\nC       192.168.10.0/24 is directly connected, GigabitEthernet0/0\nL       192.168.10.1/32 is directly connected, GigabitEthernet0/0\n```\n- `C` = Connected route: the network address, added automatically when interface comes up\n- `L` = Local route: R1's own IP address as a /32 host route (IOS 15.x+). Packets destined for 192.168.10.1 are processed locally by R1, not forwarded.\n\n**Step 2 — ARP table:**\n```\nshow arp\n```\nEmpty now. After Day 1 config, when devices start pinging R1, ARP entries appear:\n```\nProtocol  Address          Age (min)  Hardware Addr   Type   Interface\nInternet  192.168.10.10        0   0c00.abcd.ef10  ARPA   GigabitEthernet0/0\n```\n\n**Step 3 — Interface summary:**\n```\nshow ip interface brief\n```\n\n**Useful targeted checks:**\n```\nshow ip route 192.168.20.0 255.255.255.0\nshow ip route summary\n```",
+          "hint": "The `L` (Local) route was introduced in Cisco IOS 15.x. On older IOS (12.x), only `C` routes appear. The Local route prevents a subtle bug: without it, IOS might try to forward a packet destined for its own interface IP out that interface (routing loop). The /32 Local route explicitly marks the address as 'process locally.' On CCNP ENCORE exams, you must understand both `C` and `L` route codes.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Cisco routing table and ARP baseline captured",
+            "description": "Notes show show ip route, show arp, and show ip interface brief output from R1. C vs L route codes explained. Written description of what will appear after Day 1 IP configuration."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Pantheon device audit: identify roles using Cisco IOS output.** Run the full set of show commands on each device and complete your topology documentation.\n\n**R1:**\n```\nshow ip interface brief\nshow ip route\nshow arp\nshow interfaces GigabitEthernet0/0\nshow version\n```\n\n**SW1, SW2, SW3:**\n```\nshow mac address-table\nshow interfaces status\nshow cdp neighbors\nshow spanning-tree\nshow version\n```\n\n**Answer in your notes:**\n1. Which Cisco IOS command shows whether a port is operating half-duplex?\n2. What does `show spanning-tree` output tell you about SW1's role? Is it Root Bridge?\n3. How many broadcast domains exist in the current Pantheon topology before VLANs?\n4. What is the difference between the `C` and `L` route types in `show ip route`?\n5. What will happen to the routing table when you add `no shutdown` to R1's G0/0 interface?\n\nDraw the complete Pantheon physical adjacency map using CDP neighbor information. Label each link with the local port and remote port.",
+          "hint": "If `show spanning-tree` on SW1 shows `This bridge is the root`, SW1 won the STP root election because it has the lowest Bridge ID (MAC address or manually configured priority). In a production network, you always manually set the root bridge: `spanning-tree vlan 1 priority 4096`. The default priority is 32768 — whoever has the lowest MAC among equal-priority bridges becomes root by default. You'll configure this properly in the LAN Fundamentals module.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Pantheon device audit complete",
+            "description": "Notes show output from all 5 commands on R1 and SW1. All 5 analysis questions answered. Physical adjacency map drawn with local/remote port labels from CDP output."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "R1 is a Juniper vMX router. SW1, SW2, SW3 are Juniper vQFX (or EX series) switches. The Pantheon topology is wired, powered on, and unconfigured. Junos operational mode commands reveal the same forwarding concepts as Cisco IOS — with different syntax and some important behavioral differences.",
+      "objective": "Understand hub, switch, and router forwarding logic. Observe the Junos equivalent commands for MAC tables, routing tables, and interface state on Pantheon devices.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Hubs in the Junos context.** Juniper does not make hubs and Junos has no hub mode. All Juniper devices operate at Layer 2 or above. But hub theory matters for JNCIA and for diagnosing duplex mismatches.\n\nJunos duplex check:\n```\nshow interfaces ge-0/0/0 detail | match duplex\n```\n\nExpected on a healthy 1GbE link:\n```\nLink-level type: Ethernet, MTU: 1514, Speed: 1000mbps, Full-duplex\n```\n\nIf half-duplex appears, check remote device for a hardcoded duplex setting.\n\nJunos duplex configuration:\n```\nset interfaces ge-0/0/0 ether-options link-mode full-duplex\n```\nOr to restore auto-negotiation (recommended):\n```\nset interfaces ge-0/0/0 ether-options auto-negotiation\n```\n\n**LLDP on Junos:** Juniper uses LLDP (802.1AB) instead of CDP. LLDP runs by default on EX and QFX switches.\n```\nshow lldp neighbors\n```\nThis shows adjacent device hostname, local interface, and remote interface — similar information to Cisco's `show cdp neighbors detail`.\n\nHub properties for JNCIA:\n- Layer 1, single collision domain, CSMA/CD required\n- Half-duplex only — cannot send and receive simultaneously\n- All frames visible to all devices — security weakness\n- Replaced by switches in all modern deployments",
+          "hint": "Junos interfaces default to auto-negotiation (`auto-negotiation` is the default; you don't need to configure it explicitly). If a port shows half-duplex, check the remote device's configuration for a manually hardcoded speed or duplex setting. A Cisco IOS device with `duplex half` or `speed 100` will cause the auto-negotiating Junos side to drop to half-duplex.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Hub properties and Junos duplex commands documented",
+            "description": "Notes show hub properties and CSMA/CD process. Junos `show interfaces detail` duplex check command documented. Junos auto-negotiation configuration syntax noted."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Switches: Junos Ethernet switching table.** On SW1 (Juniper EX or vQFX), observe MAC address learning.\n\n**Check the forwarding/MAC table:**\n```\nshow ethernet-switching table\n```\nOutput format (Junos EX/QFX):\n```\nEthernet-switching table: 2 entries, 2 learned\nRouting instance : default-switch\n  Vlan          MAC address       Type      Flags  Age Interfaces\n  default       00:0c:29:ab:cd:01 Learn        -    1  ge-0/0/0.0\n  default       00:0c:29:ab:cd:02 Learn        -    2  ge-0/0/1.0\n```\nJunos MAC format: `hh:hh:hh:hh:hh:hh` (colon-separated). Default VLAN is named `default` (not `1` like Cisco). Age is in seconds.\n\n**Filtered views:**\n```\nshow ethernet-switching table vlan default\nshow ethernet-switching table interface ge-0/0/0\nshow ethernet-switching table brief\n```\n\n**MAC aging timer:**\n```\nshow ethernet-switching interface\n```\n\n**LLDP neighbor discovery (Junos equivalent of CDP):**\n```\nshow lldp neighbors\nshow lldp neighbors interface ge-0/0/0\n```\nLLDP is an IEEE standard (802.1AB) — works across Cisco, Juniper, Arista, and other vendors. In a multi-vendor Pantheon environment, `show lldp neighbors` discovers all neighbors regardless of vendor.\n\n**Note on vMX vs EX:** If your GNS3 lab uses vMX for all devices (including switches), use:\n```\nshow route table\nshow interfaces terse\n```\nvMX does not have `show ethernet-switching table` — that command is for EX/QFX switch platforms.",
+          "hint": "The Junos default VLAN is named `default`, not VLAN 1. When you later configure VLANs on a Juniper EX switch, you'll create named VLANs (`set vlans engineering vlan-id 10`). The behavior is identical to Cisco — different syntax, same L2 concept. VLAN names in Junos are case-sensitive.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Junos MAC table observed and LLDP neighbors checked",
+            "description": "Notes show show ethernet-switching table output from SW1 with columns labeled. Junos MAC format (colon-separated) vs Cisco format (dotted quad) noted. show lldp neighbors output captured. vMX vs EX command difference noted."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Routers: Junos routing table and ARP.** On R1 (vMX), observe baseline state.\n\n**Step 1 — Routing table:**\n```\nshow route\n```\nJunos routing table format:\n```\ninet.0: 0 destinations, 0 routes (0 active, 0 holddown, 0 hidden)\n```\n`inet.0` is the primary IPv4 unicast routing table. With no IP addresses configured, it's empty.\n\n**After Day 1 config** (`set interfaces ge-0/0/0 unit 0 family inet address 192.168.10.1/24` + commit):\n```\ninet.0: 2 destinations, 2 routes (2 active, 0 holddown, 0 hidden)\n+ = Active Route, - = Last Active, * = Both\n\n192.168.10.0/24     *[Direct/0] 00:01:23\n                    > via ge-0/0/0.0\n192.168.10.1/32     *[Local/0] 00:01:23\n                      Local\n```\n`[Direct/0]` = directly connected, preference 0. `[Local/0]` = local interface address, preference 0. `*` = active best route.\n\n**Junos routing preferences vs Cisco AD:**\n| Protocol | Junos preference | Cisco AD |\n|---|---|---|\n| Direct/Connected | 0 | 0 |\n| Local | 0 | — |\n| Static | 5 | 1 |\n| OSPF | 10 | 110 |\n| BGP (external) | 170 | 20 |\n\nLower preference = more trusted in both systems. The values differ but the concept is identical.\n\n**Step 2 — ARP table:**\n```\nshow arp\nshow arp no-resolve\n```\n\n**Step 3 — Interface summary:**\n```\nshow interfaces terse\n```",
+          "hint": "Junos routing preference numbers are very different from Cisco AD values, but the logic is the same: lower number = more preferred. OSPF is preference 10 in Junos vs AD 110 in Cisco. This trips up people studying for both JNCIA and CCNA simultaneously. On the JNCIA exam, use Junos preference values. On the CCNA exam, use Cisco AD values.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Junos routing table and ARP baseline captured",
+            "description": "Notes show show route, show arp, and show interfaces terse from R1. Junos route format explained (Direct vs Local, preference values). Junos preference vs Cisco AD comparison table noted."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Pantheon device audit using Junos.** Run the full set of operational commands on each device and complete your topology documentation.\n\n**R1 (vMX router):**\n```\nshow interfaces terse\nshow route\nshow arp\nshow version\nshow chassis hardware\n```\n\n**SW1, SW2, SW3 (EX/QFX switches):**\n```\nshow ethernet-switching table\nshow interfaces terse\nshow lldp neighbors\nshow spanning-tree bridge\nshow version\n```\n\n**Answer in your notes:**\n1. What Junos command is equivalent to Cisco's `show cdp neighbors`?\n2. How does Junos display routing preferences compared to Cisco's Administrative Distance?\n3. In Junos `show ethernet-switching table`, what does `Learn` mean vs `Static`?\n4. How many broadcast domains exist in the current Pantheon topology (no VLANs)?\n5. What does Junos `show spanning-tree bridge` tell you about SW1? Is it the root bridge?\n\nDraw the physical adjacency map using `show lldp neighbors` output from each device.",
+          "hint": "Junos `show spanning-tree bridge` shows the Bridge ID, Root Bridge ID, root port, and topology change information. If SW1's Bridge ID matches the Root ID, SW1 is the root bridge. In Junos, STP bridge priority is also 32768 by default. To make SW1 root: `set protocols rstp bridge-priority 4096` (Junos uses RSTP by default, not classic STP).",
+          "validation": {
+            "type": "manual_check",
+            "value": "Junos Pantheon device audit complete",
+            "description": "Notes show output from all commands on R1 and SW1. All 5 analysis questions answered. Physical adjacency map drawn from LLDP neighbor output."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "R1 is an Arista vEOS router. SW1, SW2, SW3 are Arista vEOS switches. Arista EOS mirrors Cisco IOS syntax closely — but with key differences in interface naming, IP address notation, and built-in automation capabilities. These labs build both your forwarding knowledge and your EOS-specific muscle memory.",
+      "objective": "Understand hub, switch, and router forwarding logic. Use Arista EOS show commands to observe MAC tables, routing tables, and interface state on Pantheon devices.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Hubs and Arista EOS.** Arista does not make hubs. EOS operates at Layer 2 and above. Hub theory matters for CCNA and for understanding duplex behavior in EOS.\n\nArista EOS duplex verification:\n```\nshow interfaces Ethernet1\n```\nArista interface naming: `Ethernet1`, `Ethernet2` (not `GigabitEthernet0/0` like Cisco).\n\nLook for: `Full-duplex, 1Gb/s, auto negotiation` — healthy. `Half-duplex` — mismatch.\n\nArista condensed status view:\n```\nshow interfaces status\n```\nOutput: Port, Name, Status, Vlan, Duplex, Speed, Type.\n\n**Arista supports both LLDP and CDP simultaneously:**\n```\nshow lldp neighbors\nshow cdp neighbors\n```\nIn a mixed Cisco/Arista environment, Arista devices appear in Cisco CDP tables and Cisco devices appear in Arista LLDP tables. This makes Arista very easy to integrate into existing Cisco networks — a key reason Arista is popular as a spine/leaf upgrade path in enterprise data centers.\n\nHub properties:\n- Layer 1, single collision domain, CSMA/CD required\n- Half-duplex only — cannot transmit and receive simultaneously\n- All frames visible to all ports — no MAC-based filtering\n- Replaced entirely by switches in modern networks",
+          "hint": "Arista EOS enables LLDP and CDP by default. You don't need to configure anything — both protocols run immediately when EOS boots. This is different from Cisco IOS, where CDP runs by default but LLDP must be explicitly enabled with `lldp run` in global config. Arista's decision to enable both by default reflects its multi-vendor data center design philosophy.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Hub properties and Arista EOS duplex commands documented",
+            "description": "Notes show hub properties and CSMA/CD. Arista `show interfaces Ethernet1` and `show interfaces status` commands documented. Arista dual LLDP/CDP support noted."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Switches: Arista EOS MAC address table.** On SW1 (vEOS switch), observe MAC learning.\n\n**Check MAC table:**\n```\nshow mac address-table\n```\nArista EOS output is nearly identical to Cisco:\n```\n          Mac Address Table\n------------------------------------------------------------------\nVlan    Mac Address       Type        Ports      Moves   Last Move\n----    -----------       ----        -----      -----   ---------\n   1    0c00.abcd.ef01    DYNAMIC     Et1        0       0:00:01 ago\n```\nArista uses `Et1` for Ethernet1 abbreviation. MAC format: `hhhh.hhhh.hhhh` (same as Cisco dotted quad).\n\n**Filtered views:**\n```\nshow mac address-table vlan 1\nshow mac address-table interface Ethernet1\nshow mac address-table count\nshow mac address-table aging-time\n```\n\n**Arista eAPI — programmatic MAC table access:**\n\nArista EOS includes a built-in REST API (eAPI) on HTTPS port 443. This allows automation tools to query the MAC table as JSON:\n```json\n{\n  \"cmds\": [\"show mac address-table\"],\n  \"format\": \"json\"\n}\n```\nYou'll use eAPI in the automation modules to build network state dashboards. For now, just note that every `show` command in EOS has a machine-readable JSON output — this is a fundamental Arista design philosophy.\n\n**Neighbor discovery:**\n```\nshow lldp neighbors\nshow cdp neighbors\n```",
+          "hint": "Arista `show mac address-table` includes a `Moves` column that Cisco's version doesn't have. This shows how many times a MAC address has moved between ports — a high Moves count indicates a flapping device, a loop, or a MAC address conflict. This field is directly useful for troubleshooting in production.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista MAC table observed and eAPI concept noted",
+            "description": "Notes show show mac address-table output from SW1. Arista vs Cisco MAC table format differences documented (Et1 abbreviation, Moves column). eAPI concept and JSON output noted for automation modules."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Routers: Arista EOS routing table and ARP.** On R1 (vEOS), observe baseline state.\n\n**Step 1 — Routing table:**\n```\nshow ip route\n```\nArista format nearly matches Cisco. Empty initially.\n\n**After Day 1 config** (`interface Ethernet1` → `ip address 192.168.10.1/24` → `no shutdown`):\n```\n C      192.168.10.0/24 is directly connected, Ethernet1\n```\n**Key Arista difference:** No `L` (Local) route. Arista EOS does NOT add a separate /32 host route for the interface IP — it uses the `C` Connected route only. This is different from Cisco IOS 15.x (which adds both `C` and `L`) but behaves the same functionally.\n\n**Step 2 — ARP table:**\n```\nshow arp\n```\n\n**Step 3 — Interface summary:**\n```\nshow ip interface brief\n```\nOutput is identical to Cisco IOS format.\n\n**Arista ip address syntax (important difference):**\nCisco IOS: `ip address 192.168.10.1 255.255.255.0` (IP + dotted decimal mask)\nArista EOS: `ip address 192.168.10.1/24` (IP + CIDR prefix)\n\nThis is the most common syntax error when switching between platforms. Both are correct for their respective OS — just remember the difference.",
+          "hint": "Arista EOS uses CIDR prefix notation in `ip address` commands (`ip address 192.168.10.1/24`), not a separate dotted-decimal mask. This is actually closer to how humans write subnets in diagrams and documentation. If you accidentally type the Cisco mask syntax (`ip address 192.168.10.1 255.255.255.0`) in EOS, the command will be rejected — EOS expects the slash prefix.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista routing table and ARP baseline captured",
+            "description": "Notes show show ip route, show arp, and show ip interface brief from R1. Arista vs Cisco ip address syntax difference documented (CIDR vs dotted decimal mask). Arista's lack of L routes noted."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Pantheon device audit using Arista EOS.** Run the full operational command set on each device and complete your topology documentation.\n\n**R1 (vEOS router):**\n```\nshow ip interface brief\nshow ip route\nshow arp\nshow version\nshow running-config\n```\n\n**SW1, SW2, SW3 (vEOS switches):**\n```\nshow mac address-table\nshow interfaces status\nshow lldp neighbors\nshow cdp neighbors\nshow spanning-tree\nshow version\n```\n\n**Answer in your notes:**\n1. How does Arista `show ip route` output differ from Cisco (hint: L routes)?\n2. What Arista EOS command is equivalent to Cisco's `show interfaces status`? (Same command — it works.)\n3. In a mixed Cisco/Arista topology, which discovery protocol would you use to map all devices? Why?\n4. What is Arista eAPI and which TCP port does it use?\n5. How many broadcast domains exist in the current Pantheon topology before VLANs are configured?\n\nRun `show version` on R1 and SW1. Document the Arista EOS version — this is your baseline version record for the Pantheon build.",
+          "hint": "In a mixed Cisco/Arista topology, use LLDP (`show lldp neighbors`) for the widest device discovery — it's an IEEE standard supported by both vendors. CDP is Cisco-proprietary, so pure Cisco devices won't appear in Arista CDP tables unless they've enabled CDP (Cisco IOS enables CDP by default; Cisco NX-OS disables it by default). LLDP gives you complete discovery regardless of vendor.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista Pantheon device audit complete",
+            "description": "Notes show output from all commands on R1 and SW1. All 5 analysis questions answered correctly. Physical adjacency map drawn from LLDP/CDP neighbor output. Arista EOS version documented."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

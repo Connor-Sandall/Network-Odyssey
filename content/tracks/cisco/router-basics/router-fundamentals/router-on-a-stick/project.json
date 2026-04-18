@@ -1,0 +1,79 @@
+{
+  "id": "cisco/router-basics/router-fundamentals/router-on-a-stick",
+  "title": "Router-on-a-Stick",
+  "difficulty": "medium",
+  "xpReward": 250,
+  "track": "cisco",
+  "topology": {
+    "startingState": "Pantheon state from previous project",
+    "endingState": "Updated state for next project",
+    "diagramRef": "getting-started/Pantheon-day0.png",
+    "devices": [
+      "R1",
+      "SW1",
+      "SW2",
+      "SW3"
+    ]
+  },
+  "emulationSoftware": "Either",
+  "scenario": "Pantheon narrative context for Router-on-a-Stick.",
+  "objective": "Build practical competency in router-on-a-stick for the Pantheon network.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Task 1.** Complete the lab step for Router-on-a-Stick and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Router-on-a-Stick Validation 1",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Task 2.** Complete the lab step for Router-on-a-Stick and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Router-on-a-Stick Validation 2",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Task 3.** Complete the lab step for Router-on-a-Stick and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Router-on-a-Stick Validation 3",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Task 4.** Complete the lab step for Router-on-a-Stick and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Router-on-a-Stick Validation 4",
+        "description": "Observed output matches expected state."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Task 5.** Complete the lab step for Router-on-a-Stick and verify using [[c]]show[[/c]] / [[c]]ping[[/c]] where appropriate.",
+      "hint": "Capture command output in your notes.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Router-on-a-Stick Validation 5",
+        "description": "Observed output matches expected state."
+      }
+    }
+  ],
+  "achievementTriggers": []
+}

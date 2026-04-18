@@ -1,0 +1,259 @@
+{
+  "id": "cisco/networking-foundations/network-devices/build-Pantheon-day1",
+  "title": "Configure Pantheon Day 1",
+  "difficulty": "medium",
+  "xpReward": 300,
+  "track": "cisco",
+  "topology": {
+    "startingState": "Pantheon Day 0 — R1, SW1, SW2, SW3 powered on. Devices have zero configuration. All interfaces are administratively down with no IP addresses assigned.",
+    "endingState": "R1: hostname R1, enable secret set, SSH enabled on VTY, GigabitEthernet0/0 at 192.168.10.1/24 (up/up), GigabitEthernet0/1 at 203.0.113.1/30 (up/up), Loopback0 at 10.255.255.1/32. SW1/SW2/SW3: hostname configured. All configs saved to startup-config.",
+    "diagramRef": "getting-started/Pantheon-day0.png",
+    "devices": ["R1", "SW1", "SW2", "SW3"]
+  },
+  "emulationSoftware": "GNS3",
+  "scenario": "The theory is done. Your IP addressing plan is locked. Your manager has given you the green light: 'Start building.' Today is Day 1 at Pantheon Technologies. You are configuring R1 from scratch — setting hostnames, assigning IP addresses, enabling secure management access, and testing the first live connectivity in the network. Every command you type here maps directly to the address plan you designed. When this lab is complete, R1 will be online and reachable — the first brick in the Pantheon infrastructure.",
+  "objective": "Apply your IP addressing plan by configuring R1's interfaces, loopback, and management access from scratch. Configure hostnames on all devices. Verify the configuration and save it to startup-config.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Configure hostnames and MOTD banners on all devices.** A hostname uniquely identifies each device in the Pantheon network. The Message of the Day (MOTD) banner is displayed to anyone accessing the device — it serves as a legal notice and access warning.\n\n**On R1:**\n```\nR1> enable\nR1# configure terminal\nR1(config)# hostname R1\nR1(config)# banner motd ^C\nPantheon Technologies — Authorized Access Only\nUnauthorized access is prohibited and monitored.\n^C\n```\n\n**On SW1:**\n```\nSwitch> enable\nSwitch# configure terminal\nSwitch(config)# hostname SW1\nSwitch(config)# banner motd ^C\nPantheon Technologies — Authorized Access Only\n^C\n```\n\n**Repeat for SW2 and SW3** using hostnames SW2 and SW3 respectively.\n\n**Key concepts:**\n- The `^C` character marks the start and end of the banner text — it is entered by pressing `Ctrl+C` in the CLI, not by typing `^C` literally. You can use any delimiter character that doesn't appear in the banner text.\n- The hostname change takes effect immediately — the CLI prompt updates from `Router` or `Switch` to the configured hostname.\n- The MOTD banner appears before the login prompt — before any credentials are entered. This matters legally: it establishes that the device is a controlled system before users authenticate.\n\nVerify:\n```\nshow running-config | include hostname\nshow running-config | include banner\n```",
+      "hint": "If you see `% Invalid input detected` when entering the banner command, make sure you're in global configuration mode (`Router(config)#`). The `banner motd` command requires global config. Also, the delimiter character (`^C`) must be the same at the start and end of the banner text — if you forget the closing `^C`, the router will keep waiting for more banner input.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Hostnames and banners configured on all devices",
+        "description": "CLI prompt on each device shows the correct hostname (R1, SW1, SW2, SW3). show running-config on R1 shows the hostname and banner motd configured. MOTD text includes an access warning."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Configure R1's LAN and WAN interfaces.** Using the Pantheon address plan, assign IP addresses to R1's physical interfaces and bring them up with `no shutdown`.\n\n**R1 GigabitEthernet0/0 — LAN interface (connects to SW1):**\n```\nR1(config)# interface GigabitEthernet0/0\nR1(config-if)# description Link-to-SW1\nR1(config-if)# ip address 192.168.10.1 255.255.255.0\nR1(config-if)# no shutdown\nR1(config-if)# exit\n```\n\n**R1 GigabitEthernet0/1 — WAN interface (connects to ISP):**\n```\nR1(config)# interface GigabitEthernet0/1\nR1(config-if)# description WAN-to-ISP\nR1(config-if)# ip address 203.0.113.1 255.255.255.252\nR1(config-if)# no shutdown\nR1(config-if)# exit\n```\n\n**Verify immediately after each interface:**\n```\nshow interfaces GigabitEthernet0/0\nshow ip interface brief\n```\n\nExpected result for G0/0 (connected to SW1):\n```\nInterface              IP-Address      OK? Method Status    Protocol\nGigabitEthernet0/0    192.168.10.1    YES manual up        up\n```\n\nExpected result for G0/1 (if no ISP router is connected in GNS3):\n```\nGigabitEthernet0/1    203.0.113.1     YES manual up        down\n```\n`up/down` means the interface is no longer administratively shut (`up`) but the physical link is not active (`down` — no cable or no device on the other end in GNS3).\n\n**Also verify the routing table was updated:**\n```\nshow ip route\n```\nYou should now see the `C` and `L` routes for 192.168.10.0/24.",
+      "hint": "If `show ip interface brief` shows `up/down` (not `up/up`) after `no shutdown`, the physical link is not active. In GNS3, this means the link between R1 and SW1 hasn't been drawn in the topology, or SW1 hasn't been started. Check the GNS3 canvas — is there a green link between R1 and SW1? If not, draw the cable. If the cable is there but the link is still down, make sure SW1 is powered on (right-click → Start in GNS3).",
+      "validation": {
+        "type": "manual_check",
+        "value": "R1 interfaces configured and verified",
+        "description": "show ip interface brief output shows GigabitEthernet0/0 at 192.168.10.1 with status up/up. GigabitEthernet0/1 at 203.0.113.1 configured. show ip route shows C and L routes for 192.168.10.0/24."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Configure R1's Loopback0 interface.** A loopback interface is a virtual software interface on a router. It has no physical port — it can never fail due to a cable disconnect or a port going down. As long as the router is running, Loopback0 is up.\n\nLoopback interfaces serve as **stable management identifiers** — used for SSH management targets, BGP peering addresses, and OSPF router IDs throughout the rest of the Pantheon build.\n\n**Configure Loopback0:**\n```\nR1(config)# interface Loopback0\nR1(config-if)# description R1-Management-Loopback\nR1(config-if)# ip address 10.255.255.1 255.255.255.255\nR1(config-if)# exit\n```\n\nNote: A /32 mask (`255.255.255.255`) means this is a **host route** — the single IP address IS the entire subnet. No broadcast address, no network address. Just the one address.\n\n**Verify:**\n```\nshow interfaces Loopback0\nshow ip interface brief\nshow ip route 10.255.255.1\n```\n\nExpected `show interfaces Loopback0` output:\n```\nLoopback0 is up, line protocol is up\n  Hardware is Loopback\n  Description: R1-Management-Loopback\n  Internet address is 10.255.255.1/32\n  ...\n```\n\n**Why this matters:** In later modules, when you configure OSPF on R1, the loopback IP becomes the OSPF Router ID. When you configure BGP for the ISP uplink, you'll peer from this loopback. When Zabbix monitors R1, it monitors 10.255.255.1 — and that monitoring never breaks even if a physical interface goes down.\n\n**Verify Loopback0 appears in the routing table:**\n```\nshow ip route 10.255.255.1\n```\nExpected: `L 10.255.255.1/32 is directly connected, Loopback0`",
+      "hint": "Loopback interfaces are automatically brought up with `no shutdown` — you never need to run `no shutdown` on a Loopback because they cannot be physically down. The `up/up` state is always shown as long as the router is operational. If a Loopback shows `down`, the interface was manually shut with the `shutdown` command.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Loopback0 configured and verified",
+        "description": "show interfaces Loopback0 shows up/up with IP address 10.255.255.1/32. show ip interface brief includes Loopback0. show ip route 10.255.255.1 confirms the /32 local route."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Secure R1's management access.** A router with no password is a security liability. Configure the enable secret, a local admin account, and SSH access on the VTY lines.\n\n**Step 1 — Set the enable secret (privileged mode password):**\n```\nR1(config)# enable secret Pantheon-Admin-2025!\n```\nUse `enable secret` — never `enable password`. The `password` command stores plaintext in the config. The `secret` command uses MD5 (and in newer IOS, SHA-256 scrypt) hashing.\n\n**Step 2 — Create a local admin account:**\n```\nR1(config)# username admin privilege 15 secret Pantheon-Admin-2025!\n```\n`privilege 15` = full privileged-mode access. The admin jumps directly to `#` prompt without needing a separate `enable` command.\n\n**Step 3 — Configure VTY lines for SSH only:**\n```\nR1(config)# line vty 0 4\nR1(config-line)# login local\nR1(config-line)# transport input ssh\nR1(config-line)# exec-timeout 15 0\nR1(config-line)# exit\n```\n`login local` = use the local username database. `transport input ssh` = block Telnet, allow only SSH. `exec-timeout 15 0` = auto-logout after 15 minutes of inactivity.\n\n**Step 4 — Generate RSA keys and enable SSH:**\n```\nR1(config)# crypto key generate rsa modulus 2048\nR1(config)# ip ssh version 2\nR1(config)# ip domain-name pantheon.local\n```\nThe `ip domain-name` command is required before generating RSA keys — IOS uses it to name the key pair. Run `ip domain-name` before `crypto key generate rsa`.\n\n**Verify SSH is running:**\n```\nshow ip ssh\nshow users\n```\n\n**Step 5 — Secure the console line:**\n```\nR1(config)# line console 0\nR1(config-line)# login local\nR1(config-line)# exec-timeout 30 0\nR1(config-line)# exit\n```",
+      "hint": "If `crypto key generate rsa` returns `% Please define a domain-name first`, you forgot to configure `ip domain-name` first. Run `R1(config)# ip domain-name pantheon.local` and then retry the key generation. The domain name is used to create the key pair name in the format `hostname.domain-name` (e.g., `R1.pantheon.local`).",
+      "validation": {
+        "type": "manual_check",
+        "value": "R1 management security configured",
+        "description": "show running-config shows enable secret (hashed), username admin, line vty with login local and transport input ssh. show ip ssh shows SSH version 2 enabled. exec-timeout configured on both VTY and console."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Verify the complete Day 1 configuration and save to startup-config.** Before saving, verify each element of the configuration with show commands. Then save — an unsaved config is lost on reload.\n\n**Full verification sequence:**\n```\nshow running-config\nshow ip interface brief\nshow ip route\nshow interfaces GigabitEthernet0/0\nshow interfaces GigabitEthernet0/1\nshow interfaces Loopback0\nshow ip ssh\nshow users\nshow version\n```\n\n**Expected `show ip interface brief` output:**\n```\nInterface              IP-Address      OK? Method Status    Protocol\nGigabitEthernet0/0    192.168.10.1    YES manual up        up\nGigabitEthernet0/1    203.0.113.1     YES manual up        down\nLoopback0              10.255.255.1    YES manual up        up\n```\n\n**Expected `show ip route` output:**\n```\nGateway of last resort is not set\n\n      10.0.0.0/32 is subnetted, 1 subnets\nC        10.255.255.1 is directly connected, Loopback0\n     192.168.10.0/24 is variably subnetted, 2 subnets, 2 masks\nC       192.168.10.0/24 is directly connected, GigabitEthernet0/0\nL       192.168.10.1/32 is directly connected, GigabitEthernet0/0\n     203.0.113.0/30 is subnetted, 1 subnets\nC       203.0.113.0/30 is directly connected, GigabitEthernet0/1\n```\n\n**Test ping from R1:**\n```\nping 192.168.10.1\n```\nPinging R1's own interface IP should succeed immediately (loopback response).\n\n**Save the configuration:**\n```\ncopy running-config startup-config\n```\nOr shorthand:\n```\nwrite memory\n```\nConfirm: `Building configuration... [OK]`\n\n**Verify the save:**\n```\nshow startup-config\n```\nConfirm: startup-config now matches running-config.\n\n**Reload test (optional but recommended):** Reload R1 in GNS3, reconnect to console, and verify the config survived the reload:\n```\nshow ip interface brief\n```\n\n**Document the completed Day 1 state in your notes.** This is your Pantheon build log — each future lab starts from where the previous one ended.",
+      "hint": "If `copy running-config startup-config` returns an error or the device reloads without your config, check whether the GNS3 appliance is configured to use a persistent storage device. Some GNS3 IOS images require a NVRAM/flash simulation to save configs. In GNS3, check the router's device settings and ensure 'Save working config' is enabled, or use the GNS3 'Export configs' feature to save configs outside the device.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Day 1 config verified and saved",
+        "description": "show ip interface brief shows G0/0 at 192.168.10.1 (up/up), G0/1 at 203.0.113.1 (up/down), Lo0 at 10.255.255.1 (up/up). show ip route shows C and L routes for all three subnets. show ip ssh confirms SSH v2. copy running-config startup-config completed successfully."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "R1 is a Cisco IOS router. Today you're typing your first production IOS configuration at Pantheon. Every command maps directly to your addressing plan. This is the moment Cisco IOS goes from exam knowledge to muscle memory.",
+      "objective": "Configure R1's hostname, physical interfaces, loopback, and SSH management access using Cisco IOS commands. Verify each step and save the completed Day 1 configuration.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Configure hostnames and banners — Cisco IOS.** Enter global configuration mode and set the hostname and MOTD banner.\n\n**R1:**\n```\nRouter> enable\nRouter# configure terminal\nRouter(config)# hostname R1\nR1(config)# ip domain-name pantheon.local\nR1(config)# banner motd #\nPantheon Technologies - Authorized Access Only\nUnauthorized access is prohibited and monitored.\n#\n```\n\n**SW1:**\n```\nSwitch> enable\nSwitch# configure terminal\nSwitch(config)# hostname SW1\nSW1(config)# banner motd #\nPantheon Technologies - Authorized Access Only\n#\n```\n\nRepeat on SW2 (hostname SW2) and SW3 (hostname SW3).\n\nVerify:\n```\nshow running-config | include hostname|domain-name\n```\n\n**Important IOS behaviors:**\n- `configure terminal` can be abbreviated to `conf t`\n- Hostname change takes effect immediately (prompt updates)\n- `ip domain-name` must be configured before generating RSA keys in Task 4\n- The `#` delimiter in `banner motd #` can be any character not used in the banner text — `^C` is traditional but `#` is easier to type",
+          "hint": "If you press Enter after typing `banner motd #` and the CLI seems to hang, waiting for more input — that's correct. The router is accepting your banner text. Type the banner text, press Enter, then type `#` on its own line and press Enter to close the banner. If you used `^C` as a delimiter, press Ctrl+C to close it.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Cisco IOS hostnames and banners configured",
+            "description": "All four devices show correct hostname in CLI prompt. show running-config on R1 includes hostname R1, ip domain-name pantheon.local, and banner motd with access warning text."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Configure R1 interfaces — Cisco IOS.** Assign IPs to GigabitEthernet0/0 (LAN) and GigabitEthernet0/1 (WAN).\n\n```\nR1# configure terminal\nR1(config)# interface GigabitEthernet0/0\nR1(config-if)# description Link-to-SW1\nR1(config-if)# ip address 192.168.10.1 255.255.255.0\nR1(config-if)# no shutdown\nR1(config-if)# exit\n\nR1(config)# interface GigabitEthernet0/1\nR1(config-if)# description WAN-to-ISP\nR1(config-if)# ip address 203.0.113.1 255.255.255.252\nR1(config-if)# no shutdown\nR1(config-if)# exit\n```\n\nVerify:\n```\nshow ip interface brief\nshow interfaces GigabitEthernet0/0\nshow ip route\n```\n\nExpected routing table entries after this step:\n```\nC    192.168.10.0/24 is directly connected, GigabitEthernet0/0\nL    192.168.10.1/32 is directly connected, GigabitEthernet0/0\nC    203.0.113.0/30 is directly connected, GigabitEthernet0/1\nL    203.0.113.1/32 is directly connected, GigabitEthernet0/1\n```\n\n**Cisco IOS ip address syntax:** `ip address <IP> <dotted-decimal-mask>` — always separate IP and mask with a space. The mask is NOT written as a prefix (/24). This is different from Arista EOS and Junos, which use prefix notation.",
+          "hint": "If you type `ip address 192.168.10.1/24` (Arista/Linux syntax) in Cisco IOS, you'll get `% Invalid input detected`. IOS requires the dotted-decimal subnet mask: `ip address 192.168.10.1 255.255.255.0`. Muscle memory from Linux or Arista will cause this error regularly when working on Cisco — always remember: two arguments in IOS, not one CIDR string.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Cisco IOS R1 interfaces configured",
+            "description": "show ip interface brief shows G0/0 at 192.168.10.1 (up/up) and G0/1 at 203.0.113.1. show ip route shows C and L routes for both subnets."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Configure R1 Loopback0 — Cisco IOS.**\n\n```\nR1(config)# interface Loopback0\nR1(config-if)# description R1-Management-Loopback\nR1(config-if)# ip address 10.255.255.1 255.255.255.255\nR1(config-if)# exit\n```\n\nNote: `255.255.255.255` is the /32 host mask — no `no shutdown` needed on loopbacks.\n\nVerify:\n```\nshow interfaces Loopback0\nshow ip route 10.255.255.1\n```\n\nThe routing table entry for the loopback is a `L` Local route:\n```\nL    10.255.255.1/32 is directly connected, Loopback0\n```\n\n**Why R1's loopback is the cornerstone of the Pantheon build:**\n- Used as the OSPF Router ID in the Routing module (stable, never changes)\n- Used as the BGP update source in the ISP peering lab\n- Used as the target IP for Zabbix monitoring in the Monitoring module (survives interface failures)\n- Used as the management address in SSH jump host configs\n\nThe address `10.255.255.1` is in the RFC 1918 10.0.0.0/8 range. The choice of `10.255.255.x` for loopbacks is a convention — it's far from your user subnets (192.168.10.x–30.x), making it visually distinct in routing tables and easy to remember.",
+          "hint": "You do not need `no shutdown` on Cisco Loopback interfaces — they're automatically up when created. If you accidentally run `shutdown` on a Loopback, it will go down (unlike physical interfaces, there's no physical cable to blame). If a Loopback shows `administratively down`, run `no shutdown` to restore it.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Cisco IOS Loopback0 configured and verified",
+            "description": "show interfaces Loopback0 shows up/up with 10.255.255.1/32. show ip route confirms L local route. Written explanation of why loopback is used for OSPF Router ID, BGP peering, and monitoring."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Secure R1 management access — Cisco IOS.**\n\n**Step 1 — Enable secret and local user:**\n```\nR1(config)# enable secret Pantheon-Admin-2025!\nR1(config)# username admin privilege 15 secret Pantheon-Admin-2025!\n```\n\n**Step 2 — Configure VTY lines for SSH only:**\n```\nR1(config)# line vty 0 4\nR1(config-line)# login local\nR1(config-line)# transport input ssh\nR1(config-line)# exec-timeout 15 0\nR1(config-line)# exit\n```\n\n**Step 3 — Generate RSA keys and enable SSH v2:**\n```\nR1(config)# crypto key generate rsa modulus 2048\nR1(config)# ip ssh version 2\nR1(config)# ip ssh time-out 60\nR1(config)# ip ssh authentication-retries 3\n```\n\n**Step 4 — Secure the console:**\n```\nR1(config)# line console 0\nR1(config-line)# login local\nR1(config-line)# exec-timeout 30 0\nR1(config-line)# exit\n```\n\n**Verify:**\n```\nshow ip ssh\nshow running-config | section line\nshow running-config | include username|enable\n```\n\n**Expected `show ip ssh` output:**\n```\nSSH Enabled - version 2.0\nAuthentication methods:publickey,keyboard-interactive,password\nAuthentication Publickey Algorithms:x509v3-ssh-rsa,ecdsa-sha2-nistp256,...\nHostkey Algorithms:x509v3-ssh-rsa,ecdsa-sha2-nistp256,...\nEncryption Algorithms:aes128-ctr,aes192-ctr,aes256-ctr,...\n```",
+          "hint": "If you see `% Please define a domain-name first` when running `crypto key generate rsa`, it means `ip domain-name` was not configured (you should have set it in Task 1). Run `R1(config)# ip domain-name pantheon.local` and then retry. The domain name + hostname creates the RSA key pair name (e.g., `R1.pantheon.local`). If you later change the hostname or domain name, you need to regenerate the RSA keys with `crypto key generate rsa modulus 2048` again.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Cisco IOS management security configured",
+            "description": "show ip ssh shows SSH version 2.0 enabled. show running-config confirms enable secret (hashed, not plaintext), username admin privilege 15 with secret, line vty 0 4 with login local and transport input ssh, exec-timeout on VTY and console."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Verify and save the Cisco IOS Day 1 configuration.**\n\n**Full verification:**\n```\nshow running-config\nshow ip interface brief\nshow ip route\nshow ip ssh\nshow version\n```\n\n**Ping tests:**\n```\nping 192.168.10.1\nping 10.255.255.1\n```\nBoth pings should succeed — R1 is pinging its own interfaces.\n\n**Save to startup-config:**\n```\ncopy running-config startup-config\n```\nConfirmation: `Destination filename [startup-config]?` → press Enter. `Building configuration... [OK]`\n\nAlternative:\n```\nwrite memory\n```\n\n**Verify save:**\n```\nshow startup-config\n```\n\n**Reload test in GNS3:**\n```\nreload\n```\nAfter R1 comes back up:\n```\nshow ip interface brief\nshow ip route\n```\nVerify all IPs and routes are present — confirming the config survived the reload.\n\n**Capture your complete Pantheon Day 1 state:**\nIn your notes, paste the output of `show running-config` from R1 and the hostname-only `show running-config | include hostname` from SW1, SW2, and SW3. This is your Build Log entry #1 — every future module adds to this record.",
+          "hint": "In GNS3, the `reload` command shuts down the virtual router and restarts it. When it comes back up, re-connect to the console (right-click R1 → Console in GNS3). If the config is gone after reload, the startup-config was either not saved or the GNS3 project isn't configured to persist configs between sessions. Check GNS3 preferences: Edit → Preferences → GNS3 VM and ensure 'Keep a copy of the config in GNS3' is enabled.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Cisco IOS Day 1 config saved and reload tested",
+            "description": "show running-config shows all five elements (hostname, interfaces, loopback, enable secret, SSH). Both self-pings succeed. copy running-config startup-config confirmed OK. Config survives reload — show ip interface brief shows all three IPs after reload."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "R1 is a Juniper vMX router. Junos CLI uses a completely different approach from Cisco IOS: a hierarchical configuration tree, explicit commit to apply changes, and rollback capability. Today you're configuring Pantheon Day 1 in Junos — the same outcome as Cisco, but through a fundamentally different workflow.",
+      "objective": "Configure R1's hostname, physical interfaces (ge-0/0/0 LAN, ge-0/0/1 WAN), loopback (lo0), and SSH management access using Junos CLI. Commit the configuration and verify with show commands.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Configure hostnames and login banner — Junos.** In Junos, all configuration is done in **configuration mode**. Unlike Cisco IOS (where changes apply immediately), Junos changes are staged and applied with `commit`.\n\n**Enter configuration mode:**\n```\nroot@juniper> configure\n[edit]\nroot@juniper#\n```\nThe `#` prompt indicates configuration mode. The `>` prompt is operational mode.\n\n**Set hostname and banner:**\n```\n[edit]\nroot@juniper# set system host-name R1\n[edit]\nroot@juniper# set system login message \"Pantheon Technologies - Authorized Access Only\\nUnauthorized access is prohibited and monitored.\"\n```\n\n**On SW1, SW2, SW3 (repeat for each):**\n```\nroot@juniper# set system host-name SW1\nroot@juniper# set system login message \"Pantheon Technologies - Authorized Access Only\"\n```\n\n**Commit the change:**\n```\n[edit]\nroot@R1# commit\ncommit complete\n```\n\n**Verify:**\n```\nroot@R1> show configuration system host-name\nroot@R1> show configuration system login\n```\n\n**Key Junos concepts:**\n- All `set` commands stage changes but don't apply them until `commit`\n- `show configuration` displays the committed + staged config (in config mode) or committed only (in operational mode)\n- To see uncommitted changes: `show | compare`\n- To discard uncommitted changes: `rollback 0`\n- `commit confirmed 5` makes a commit that auto-rolls back after 5 minutes unless you re-commit — safe for remote changes",
+          "hint": "In Junos, if you make a mistake in configuration mode, type `rollback 0` before committing to discard ALL uncommitted changes and return to the last committed state. This is a safe escape hatch — it's equivalent to closing a Cisco IOS session without saving. After `rollback 0`, run `commit` if needed, or just `exit` back to operational mode.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Junos hostnames and login message configured and committed",
+            "description": "All devices show correct hostname in the Junos prompt (R1@R1>). show configuration system host-name confirms R1. Login message committed and visible. commit completed successfully."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Configure R1 interfaces — Junos.** In Junos, interfaces use the hierarchy: `interfaces > interface-name > unit > family > address`.\n\n**GigabitEthernet0/0 equivalent → ge-0/0/0 (LAN):**\n```\n[edit]\nroot@R1# set interfaces ge-0/0/0 description \"Link-to-SW1\"\nroot@R1# set interfaces ge-0/0/0 unit 0 family inet address 192.168.10.1/24\n```\n\n**GigabitEthernet0/1 equivalent → ge-0/0/1 (WAN):**\n```\nroot@R1# set interfaces ge-0/0/1 description \"WAN-to-ISP\"\nroot@R1# set interfaces ge-0/0/1 unit 0 family inet address 203.0.113.1/30\n```\n\n**Commit:**\n```\nroot@R1# commit\n```\n\n**Verify (from operational mode — type `exit` or `run` prefix):**\n```\nroot@R1> show interfaces terse\nroot@R1> show interfaces ge-0/0/0\nroot@R1> show route\n```\n\n**Expected `show interfaces terse` output:**\n```\nInterface               Admin Link Proto    Local                 Remote\nge-0/0/0                up    up\nge-0/0/0.0              up    up   inet     192.168.10.1/24\nge-0/0/1                up    down\nge-0/0/1.0              up    down inet     203.0.113.1/30\n```\n\n**Expected `show route` output:**\n```\ninet.0: 4 destinations, 4 routes (4 active, 0 holddown, 0 hidden)\n+ = Active Route\n\n192.168.10.0/24     *[Direct/0] via ge-0/0/0.0\n192.168.10.1/32     *[Local/0] Local\n203.0.113.0/30      *[Direct/0] via ge-0/0/1.0\n203.0.113.1/32      *[Local/0] Local\n```\n\n**Junos interface naming:** `ge-0/0/0` = GigabitEthernet, slot 0 / module 0 / port 0. `xe-0/0/0` = 10GE. `et-0/0/0` = 100GE. On vMX in GNS3, first data interface is typically `ge-0/0/0`.\n\n**Junos `unit 0`:** Each physical interface is subdivided into logical units (similar to Cisco subinterfaces). For a simple routed interface, you always configure `unit 0`. You'll use different unit numbers when creating subinterfaces for VLANs later.",
+          "hint": "Junos uses `family inet` to enable IPv4 on an interface. If you forget `family inet`, the interface is up but cannot carry IPv4 traffic — it has no Layer 3 capability. Similarly, to enable IPv6, you add `family inet6`. To enable bridging (switching), you use `family ethernet-switching`. A Junos interface can have multiple families simultaneously.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Junos R1 interfaces configured and committed",
+            "description": "show interfaces terse shows ge-0/0/0.0 at 192.168.10.1/24 (up/up) and ge-0/0/1.0 at 203.0.113.1/30. show route shows Direct and Local routes for both subnets. commit confirmed successfully."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Configure R1 Loopback — Junos.** In Junos, the loopback interface is `lo0` (always exists on the device — you can't delete it). Assign your management IP to `lo0 unit 0`.\n\n```\n[edit]\nroot@R1# set interfaces lo0 unit 0 family inet address 10.255.255.1/32\nroot@R1# set interfaces lo0 description \"R1-Management-Loopback\"\nroot@R1# commit\n```\n\n**Verify:**\n```\nroot@R1> show interfaces lo0 terse\nroot@R1> show route 10.255.255.1\n```\n\nExpected:\n```\nInterface               Admin Link Proto    Local\nlo0                     up    up\nlo0.0                   up    up   inet     10.255.255.1/32\n                                            127.0.0.1/32\n```\nNote: `127.0.0.1/32` is automatically added to `lo0` — Junos always assigns the IPv4 loopback to the lo0 interface.\n\n**Why `lo0` matters in Junos:**\n- OSPF Router ID: in `set protocols ospf area 0 interface lo0.0`, Junos uses lo0's IP as Router ID by default\n- BGP update source: `set protocols bgp group PEER local-address 10.255.255.1`\n- Management SSH target: `set system services ssh`  → SSH binds to all interfaces including lo0\n\n**Show the complete interface configuration:**\n```\nroot@R1> show configuration interfaces\n```\nThis displays the entire interfaces stanza — all interfaces, descriptions, and addresses.",
+          "hint": "In Junos, `lo0` is a permanent system interface — you cannot delete it. You can configure multiple IP addresses on lo0 unit 0 (Junos allows secondary addresses without special configuration). If you need to remove an address from lo0: `delete interfaces lo0 unit 0 family inet address 10.255.255.1/32` then `commit`.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Junos lo0 configured and verified",
+            "description": "show interfaces lo0 terse shows lo0.0 up/up with 10.255.255.1/32. show route 10.255.255.1 confirms Local route. show configuration interfaces shows complete interface config for all three interfaces."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Secure R1 management access — Junos.**\n\n**Step 1 — Enable SSH:**\n```\n[edit]\nroot@R1# set system services ssh\nroot@R1# set system services ssh root-login deny\n```\n`root-login deny` prevents direct root SSH login — a security best practice.\n\n**Step 2 — Create admin user:**\n```\nroot@R1# set system login user admin class super-user\nroot@R1# set system login user admin authentication plain-text-password\n```\nJunos will prompt: `New password: ` → enter `Pantheon-Admin-2025!` then confirm.\n\nAlternatively, use a pre-hashed password:\n```\nroot@R1# set system login user admin authentication encrypted-password \"$6$...\"\n```\n\n**Step 3 — Configure login class and idle timeout:**\n```\nroot@R1# set system login class super-user-timeout idle-timeout 15\n```\nOr apply to the built-in `super-user` class.\n\n**Step 4 — Commit and verify:**\n```\nroot@R1# commit\nroot@R1> show system login\nroot@R1> show configuration system services\nroot@R1> show configuration system login\n```\n\n**Junos SSH vs Cisco IOS SSH:** In Junos, SSH is enabled by adding it to `system services`. Junos uses its own SSH key infrastructure managed by the OS — no `crypto key generate rsa` or `ip ssh version 2` commands needed. SSH v2 is used by default.\n\n**Test SSH connectivity:**\nFrom a terminal (or another GNS3 device), SSH to R1:\n```\nssh admin@192.168.10.1\n```",
+          "hint": "In Junos, `set system login user admin class super-user` assigns the pre-defined `super-user` class, which has full read/write access — equivalent to Cisco privilege 15. Junos has four built-in classes: `super-user` (full access), `operator` (operational commands only), `read-only`, and `unauthorized`. You can also define custom classes with granular permissions using `set system login class`.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Junos management security configured",
+            "description": "show configuration system services shows SSH enabled. show configuration system login shows admin user with super-user class. Root direct SSH login denied. commit completed successfully."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Verify and save the Junos Day 1 configuration.**\n\n**Full verification:**\n```\nroot@R1> show interfaces terse\nroot@R1> show route\nroot@R1> show configuration\nroot@R1> show version\n```\n\n**Ping tests:**\n```\nroot@R1> ping 192.168.10.1 count 3\nroot@R1> ping 10.255.255.1 count 3\n```\nBoth should succeed.\n\n**Save the configuration — Junos approach:** Unlike Cisco, Junos automatically saves committed configuration to flash. The `commit` command writes to the persistent configuration store. There is no separate `copy run start` step.\n\n**Verify committed configuration:**\n```\nroot@R1> show configuration\n```\nThis shows the active committed configuration.\n\n**Rollback history:**\n```\nroot@R1> show system rollback\n```\nJunos keeps the last 50 committed configurations as rollback points. Your Day 1 commit is rollback #1 (most recent commits get lower numbers).\n\n**Export configuration to file:**\n```\nroot@R1> show configuration | save /tmp/R1-day1.conf\n```\n\n**Capture your Day 1 Junos state in your notes:** Paste the output of `show configuration` and `show interfaces terse`. This is your Build Log entry #1 — the committed Junos configuration that all future labs build on.",
+          "hint": "Junos stores up to 50 rollback configurations. If you break something in a future lab, you can restore to Day 1 with: `configure` → `rollback 1` (or the appropriate rollback number) → `commit`. Run `show system rollback` to see the list with timestamps. This is one of Junos's major operational advantages over Cisco IOS — built-in commit history and instant rollback.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Junos Day 1 config verified and saved",
+            "description": "show interfaces terse shows all three interfaces (ge-0/0/0.0, ge-0/0/1.0, lo0.0) with correct IPs. Both self-pings succeed. show configuration confirms hostname, interfaces, SSH, and admin user. show system rollback shows the Day 1 commit in rollback history."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "R1 is an Arista vEOS router. Arista EOS syntax is intentionally close to Cisco IOS — most commands are identical. But the differences matter: CIDR-notation IP addresses, Ethernet interface naming, and eAPI for automation. Today you're configuring Pantheon Day 1 in EOS.",
+      "objective": "Configure R1's hostname, physical interfaces (Ethernet1 LAN, Ethernet2 WAN), loopback, and SSH management access using Arista EOS. Verify and save with write memory.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Configure hostnames and banners — Arista EOS.** EOS configuration syntax is nearly identical to Cisco IOS.\n\n**R1:**\n```\nlocalhost> enable\nlocalhost# configure terminal\nlocalhost(config)# hostname R1\nR1(config)# ip domain-name pantheon.local\nR1(config)# banner motd #\nPantheon Technologies - Authorized Access Only\nUnauthorized access is prohibited and monitored.\n#\n```\n\n**SW1:**\n```\nlocalhost> enable\nlocalhost# configure\nlocalhost(config)# hostname SW1\nSW1(config)# banner motd #\nPantheon Technologies - Authorized Access Only\n#\n```\nRepeat for SW2 and SW3.\n\n**Verify:**\n```\nR1(config)# do show running-config | include hostname|domain-name\n```\nThe `do` prefix allows running operational commands from within config mode — same as Cisco IOS `do`.\n\n**Arista EOS `configure` vs `configure terminal`:**\n- Both work in EOS — `configure terminal` and `configure` are equivalent\n- Arista also supports `config` as a shorthand\n\n**Key EOS difference:** Arista EOS stores running configuration in memory (like Cisco IOS) but also has a startup-config file. Changes take effect immediately but must be saved with `write memory` to persist across reloads.",
+          "hint": "Arista EOS and Cisco IOS are intentionally very similar for the Cisco-to-Arista migration path. If you know IOS, about 90% of basic EOS commands are identical. The key differences you'll encounter in this module: interface naming (Ethernet1 not GigabitEthernet0/0), IP address syntax (CIDR /24 not dotted decimal), and save command (write memory preferred over copy run start, though both work).",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista EOS hostnames and banners configured",
+            "description": "All devices show correct hostname in EOS prompt. show running-config on R1 includes hostname R1, ip domain-name, and banner motd with access warning text."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Configure R1 interfaces — Arista EOS.**\n\n**Ethernet1 (LAN — connects to SW1):**\n```\nR1(config)# interface Ethernet1\nR1(config-if-Et1)# description Link-to-SW1\nR1(config-if-Et1)# ip address 192.168.10.1/24\nR1(config-if-Et1)# no shutdown\nR1(config-if-Et1)# exit\n```\n\n**Ethernet2 (WAN — connects to ISP):**\n```\nR1(config)# interface Ethernet2\nR1(config-if-Et2)# description WAN-to-ISP\nR1(config-if-Et2)# ip address 203.0.113.1/30\nR1(config-if-Et2)# no shutdown\nR1(config-if-Et2)# exit\n```\n\n**Critical difference from Cisco:** Arista `ip address` uses CIDR prefix notation: `ip address 192.168.10.1/24` — NOT `ip address 192.168.10.1 255.255.255.0`.\n\nVerify:\n```\nshow ip interface brief\nshow interfaces Ethernet1\nshow ip route\n```\n\n**Expected `show ip interface brief`:**\n```\n                                   Address\nInterface         IP Address     Status     Protocol       MTU\nEthernet1         192.168.10.1/24  up         up            1500\nEthernet2         203.0.113.1/30   up         down          1500\nLoopback0         unassigned       up         up            65535\n```\n\n**Expected `show ip route`:**\n```\nVRF: default\nCodes: C - connected, ...\n\nC    192.168.10.0/24 is directly connected, Ethernet1\nC    203.0.113.0/30 is directly connected, Ethernet2\n```\n\nNote: Arista EOS does NOT add a separate `L` (Local) /32 host route — only `C` Connected routes appear.",
+          "hint": "Arista interface names in GNS3: the first data interface on a vEOS router is `Ethernet1` (not `Ethernet0` or `GigabitEthernet0/0`). If you type `interface GigabitEthernet0/0` in EOS, you'll get `% Invalid interface name GigabitEthernet0/0`. The config prompt shows the interface type abbreviated: `(config-if-Et1)#` for Ethernet1.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista EOS R1 interfaces configured",
+            "description": "show ip interface brief shows Ethernet1 at 192.168.10.1/24 (up/up) and Ethernet2 at 203.0.113.1/30. show ip route shows C routes for both subnets. CIDR notation documented."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Configure R1 Loopback0 — Arista EOS.**\n\n```\nR1(config)# interface Loopback0\nR1(config-if-Lo0)# description R1-Management-Loopback\nR1(config-if-Lo0)# ip address 10.255.255.1/32\nR1(config-if-Lo0)# exit\n```\n\nVerify:\n```\nshow interfaces Loopback0\nshow ip interface brief\nshow ip route 10.255.255.1/32\n```\n\n**Expected output:**\n```\nLoopback0 is up, line protocol is up (connected)\n  Hardware is Loopback\n  Description: R1-Management-Loopback\n  Internet address is 10.255.255.1/32\n```\n\n**Arista Loopback behavior:**\n- Like Cisco IOS, Arista Loopback interfaces are automatically up — no `no shutdown` needed\n- Loopback0 at 10.255.255.1/32 serves as the OSPF Router ID, BGP peering address, and monitoring target\n- Unlike Cisco IOS 15.x, Arista does NOT add a separate /32 Local route — the Loopback IP appears in `show ip interface brief` but routing is handled as a Connected (/32) route\n\n**Check with eAPI:** Arista's eAPI allows querying interface state as JSON. After enabling eAPI (next task), you can also run:\n```json\n{\n  \"cmds\": [\"show interfaces Loopback0\"],\n  \"format\": \"json\"\n}\n```\nThis is how Ansible network modules (`arista.eos.eos_interfaces`) query interface state in automation workflows.",
+          "hint": "Arista `show ip interface brief` shows Loopback0 as `up/up (connected)` — the `(connected)` annotation is Arista's way of indicating the interface is administratively and physically up. You don't need to configure anything special for the Loopback to come up — just assigning the IP address is sufficient.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista EOS Loopback0 configured and verified",
+            "description": "show interfaces Loopback0 shows up/up with 10.255.255.1/32. show ip route confirms connected /32 route for Loopback0. show ip interface brief shows all three addresses."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Secure R1 management access — Arista EOS.**\n\n**Step 1 — Enable secret and local user:**\n```\nR1(config)# enable secret Pantheon-Admin-2025!\nR1(config)# username admin privilege 15 secret Pantheon-Admin-2025!\n```\n\n**Step 2 — Configure VTY lines for SSH:**\n```\nR1(config)# line vty 0 4\nR1(config-line-vty)# login\nR1(config-line-vty)# transport input ssh\nR1(config-line-vty)# exec-timeout 15\nR1(config-line-vty)# exit\n```\n\n**Step 3 — Enable SSH and generate keys:**\n```\nR1(config)# ip ssh version 2\nR1(config)# crypto key generate rsa modulus 2048\n```\n\n**Step 4 — Enable eAPI (Arista's REST API — unique to EOS):**\n```\nR1(config)# management api http-commands\nR1(config-mgmt-api-http-cmds)# no shutdown\nR1(config-mgmt-api-http-cmds)# exit\n```\nThis enables the eAPI service on HTTPS 443. You'll use this in automation modules.\n\n**Step 5 — Console security:**\n```\nR1(config)# line console 0\nR1(config-line-con0)# login\nR1(config-line-con0)# exec-timeout 30\nR1(config-line-con0)# exit\n```\n\n**Verify:**\n```\nshow ip ssh\nshow management api http-commands\nshow running-config | section management|line\n```",
+          "hint": "Arista eAPI (`management api http-commands`) is unique to Arista EOS — there's no Cisco or Juniper equivalent with this exact name. It's Arista's built-in REST API for programmatic access. After enabling it, you can query the switch via HTTPS from any web browser: `https://192.168.10.1/command-api`. Login with your admin credentials. This is how Ansible's `arista.eos` collection communicates with Arista devices.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista EOS management security and eAPI configured",
+            "description": "show ip ssh shows SSH version 2 enabled. show management api http-commands shows service running. show running-config confirms enable secret, username admin privilege 15, and VTY lines with SSH-only transport."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Verify and save the Arista EOS Day 1 configuration.**\n\n**Full verification:**\n```\nshow running-config\nshow ip interface brief\nshow ip route\nshow ip ssh\nshow management api http-commands\nshow version\n```\n\n**Ping tests:**\n```\nping 192.168.10.1\nping 10.255.255.1\n```\nBoth should succeed.\n\n**Save configuration:**\n```\nwrite memory\n```\nOr equivalently:\n```\ncopy running-config startup-config\n```\n`write memory` is the preferred Arista convention.\n\n**Verify save:**\n```\nshow startup-config\n```\n\n**Reload test:**\n```\nreload now\n```\nAfter reload:\n```\nshow ip interface brief\nshow ip route\n```\nVerify config survived.\n\n**Arista vs Cisco save behavior:** Both use the same concept (running-config → startup-config), but Arista engineers typically use `write memory` and Arista's documentation defaults to `write memory`. Both commands work in both EOS and IOS — it's just convention.\n\n**Capture your Day 1 EOS state:** Paste the output of `show running-config` and `show ip interface brief` in your notes. This is your Build Log entry #1 for the Arista path.",
+          "hint": "If `show ip interface brief` shows interfaces `down` after reload in GNS3, check whether vEOS requires a special boot process. Arista vEOS in GNS3 sometimes needs a `ZTP` (Zero Touch Provisioning) mode disabled: during first boot, type `zerotouch disable` at the boot menu if prompted. This prevents vEOS from trying to load a config from a DHCP server and instead boots with your saved startup-config.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista EOS Day 1 config saved and reload tested",
+            "description": "show running-config shows all five elements (hostname, interfaces, loopback, enable secret, SSH + eAPI). Both self-pings succeed. write memory confirmed. Config survives reload — show ip interface brief shows all three IPs after reload."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

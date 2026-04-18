@@ -1,0 +1,215 @@
+{
+  "id": "cisco/networking-foundations/cabling-and-media/cable-types",
+  "title": "Cabling and Media Types",
+  "difficulty": "easy",
+  "xpReward": 100,
+  "track": "cisco",
+  "topology": {
+    "startingState": "Pantheon VLSM plan complete — R1 and SW1 powered on in GNS3, no physical or IP configuration",
+    "endingState": "Pantheon cable selection plan documented; interface physical state verified in GNS3",
+    "diagramRef": null,
+    "devices": ["R1", "SW1"]
+  },
+  "emulationSoftware": "Either",
+  "scenario": "The Pantheon GNS3 topology is wired up, but you've never had to explain to anyone why you chose Cat6 for the access layer and fiber for the uplinks. Your manager is about to ask. Physical media selection affects everything: maximum distance, achievable speed, duplex capability, and what happens when you plug the wrong cable into an SFP port. You need to know the physical layer cold before you start ordering hardware for the real Pantheon build.",
+  "objective": "Understand copper and fiber cable standards, know which cable type serves each Pantheon link, and verify physical interface status in GNS3 using show commands.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Learn copper cable standards — UTP categories, speeds, and wiring.** Unshielded Twisted Pair (UTP) is the copper cable used for Ethernet in most LAN environments. Twisting the pairs reduces electromagnetic interference between wires.\n\n**UTP category comparison:**\n\n| Category | Max speed | Max distance | Frequency | Use |\n|---|---|---|---|---|\n| Cat5e | 1 Gbps | 100 m | 100 MHz | Legacy 1G installs — still common |\n| Cat6 | 10 Gbps* | 100 m (1G) / 55 m (10G) | 250 MHz | Standard modern Ethernet |\n| Cat6a | 10 Gbps | 100 m | 500 MHz | 10G to the desktop, Data Center |\n| Cat7 | 10–100 Gbps | 100 m | 600 MHz | High-performance, shielded |\n| Cat8 | 25/40 Gbps | 30 m | 2000 MHz | Data center short-run |\n\n*Cat6 is limited to 10G only at distances under 55 m.\n\n**Wiring standards — TIA-568B** (the US standard, what you'll see on most wall plates):\n- Pin 1: Orange/White | Pin 2: Orange | Pin 3: Green/White | Pin 4: Blue\n- Pin 5: Blue/White | Pin 6: Green | Pin 7: Brown/White | Pin 8: Brown\n\n**Straight-through vs crossover:**\n- **Straight-through:** Same pinout both ends (TIA-568B both ends). Used: PC↔switch, router↔switch.\n- **Crossover:** Reversed transmit/receive pairs. Used: switch↔switch, router↔router, PC↔PC (direct).\n- **MDI/MDI-X Auto-sensing:** Modern switches and routers auto-detect and compensate — you almost never need a crossover cable in a modern lab. GNS3 handles this automatically.\n\nFor Pantheon:\n- PC to SW1: straight-through Cat6\n- SW1 to SW2 uplinks: straight-through Cat6a (auto MDI-X handles it)\n- R1 to SW1: straight-through Cat6",
+      "hint": "MDI/MDI-X auto-sensing (also called Auto-MDIX) means that in GNS3 and in modern real equipment, cable type (straight/crossover) doesn't matter — the device figures it out. However, on old hubs or the CCNA exam, you still need to know which type is 'correct.' The rule: unlike devices → straight-through. Like devices → crossover.",
+      "validation": {
+        "type": "manual_check",
+        "value": "UTP standards table and wiring documented",
+        "description": "Notes show UTP category table with max speed, distance, and use. TIA-568B pinout documented. Straight-through vs crossover rule written with Pantheon cable selection for each link."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Learn fiber optic cable — multimode vs single-mode, connectors, and distance.** Fiber optic cables transmit light instead of electrical signals. This eliminates electromagnetic interference and enables much greater distances than copper.\n\n**Multimode fiber (MMF):**\n- Core diameter: 50 or 62.5 microns (larger core — light bounces between modes)\n- Jacket color: **orange** (OM1/OM2) or **aqua** (OM3/OM4 — high-speed multimode)\n- Light source: LED or VCSEL (vertical-cavity surface-emitting laser)\n- Wavelength: 850 nm (short wavelength)\n- Max distance: 300 m (OM3/OM4 at 10G) to 550 m\n- Cost: Lower — cheaper transceivers, easier to work with\n- Use: Within a building, between floors, data center ToR-to-spine uplinks\n\n**Single-mode fiber (SMF):**\n- Core diameter: 9 microns (very narrow — light travels in a single straight path)\n- Jacket color: **yellow**\n- Light source: Laser (precise, narrow beam)\n- Wavelength: 1310 nm or 1550 nm (long wavelength)\n- Max distance: 10 km (1310 nm) to 80+ km (1550 nm, amplified)\n- Cost: Higher — precision lasers in transceivers are expensive\n- Use: Building-to-building, campus backbones, WAN links, metro Ethernet\n\n**Common connectors:**\n| Connector | Type | Use |\n|---|---|---|\n| LC (Lucent Connector) | Small, push-pull | SFP transceivers, most modern fiber |\n| SC (Subscriber Connector) | Square, push-pull | Older equipment, patch panels |\n| ST (Straight Tip) | Bayonet-lock, round | Legacy — rarely seen in new installs |\n| MPO/MTP | Multi-fiber, high-density | Data center 40/100G trunks |\n\nFor Pantheon: All uplinks between buildings (when you expand) will use SMF. Within the GNS3 lab, all links are simulated — no physical cable type applies, but you choose the appropriate SFP transceiver type in design documentation.",
+      "hint": "The color code: orange/aqua = multimode, yellow = single-mode. Easy memory: yellow = long-range (think yellow caution = careful, these go far). Orange = short-range (within a building). If you plug a multimode transceiver into a single-mode fiber run, the signal will be too weak at the far end — you'll get bit errors or no link at all.",
+      "validation": {
+        "type": "manual_check",
+        "value": "MMF vs SMF comparison documented",
+        "description": "Notes show multimode vs single-mode comparison table with core diameter, jacket color, wavelength, max distance, cost, and typical use. LC, SC, ST, MPO connectors listed with use cases. Pantheon fiber link selection documented."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Understand SFP transceivers and Ethernet interface standards.** Small Form-factor Pluggable (SFP) transceivers are modular optical or copper modules that plug into switch and router ports. They let you choose the media type for each port independently.\n\n**Common SFP and interface standards:**\n\n| Standard | Speed | Media | Max distance | SFP type |\n|---|---|---|---|---|\n| 1000BASE-T | 1 Gbps | Copper UTP | 100 m | SFP-T (RJ-45 SFP) |\n| 1000BASE-SX | 1 Gbps | MMF (OM1/OM2) | 550 m | SFP-SX |\n| 1000BASE-LX | 1 Gbps | SMF | 10 km | SFP-LX |\n| 10GBASE-T | 10 Gbps | Copper UTP Cat6a | 100 m | SFP+-T |\n| 10GBASE-SR | 10 Gbps | MMF OM3/OM4 | 300 m | SFP+-SR |\n| 10GBASE-LR | 10 Gbps | SMF | 10 km | SFP+-LR |\n| 40GBASE-SR4 | 40 Gbps | MMF (MPO) | 150 m | QSFP+-SR4 |\n| 100GBASE-LR4 | 100 Gbps | SMF | 10 km | QSFP28-LR4 |\n| DAC | 10–100 Gbps | Direct Attach Copper | 7 m | Passive copper |\n\n**DAC (Direct Attach Copper):** A fixed SFP+/QSFP28 cable with the transceiver permanently attached. Much cheaper than optical for very short distances (top-of-rack switch to server, same rack). No light — pure copper differential signaling.\n\n**Pantheon cable selection plan:**\n\n| Link | Speed target | Cable type | Rationale |\n|---|---|---|---|\n| PC ↔ SW1/SW2 access ports | 1 Gbps | Cat6 UTP | Cheap, sufficient, 100 m indoor |\n| SW1 ↔ SW2 uplinks | 10 Gbps | Cat6a UTP or DAC | Aggregation layer — higher throughput |\n| SW1/SW2 ↔ R1 | 1 Gbps | Cat6 UTP | Router-to-switch connection |\n| Future: Building A ↔ Building B | 10 Gbps | SMF (10GBASE-LR) | Inter-building distance > 100 m |\n| Future: Data Center ToR uplinks | 40 Gbps | MMF OM4 (40GBASE-SR4) | Within DC, short distance |",
+      "hint": "DAC cables are the cheapest option for rack-scale connections (same rack or adjacent racks). If a switch port is SFP28 (25G) and the server NIC is also SFP28, a passive DAC cable is almost always the right choice — no transceivers to manage, very low latency, lowest cost. The tradeoff: maximum 7 meters and no optical isolation.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Ethernet standards and SFP types documented",
+        "description": "Notes show the interface standards table with speed, media, distance, and SFP type. DAC cable explanation included. Pantheon cable selection table complete with rationale for each link."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Verify physical interface status in GNS3.** Even though GNS3 simulates links without real cables, the operating system on each virtual device reports interface status just like a real device. Understanding how to read physical layer status is essential.\n\nOpen your Pantheon GNS3 project. Connect to R1 and run:\n\n```\nshow interfaces GigabitEthernet0/0\n```\n\nLook for these key fields and their physical layer meaning:\n\n| Field | Physical meaning |\n|---|---|\n| `GigabitEthernet0/0 is up` | Layer 1: signal detected on the link |\n| `line protocol is up` | Layer 2: frames are being exchanged |\n| `Full Duplex, 1000Mbps` | Physical speed and duplex negotiated |\n| `media type is RJ45` | Physical connector type |\n| `Auto-duplex, Auto-speed` | Auto-negotiation is enabled |\n\nAlso run:\n```\nshow interfaces status\nshow ip interface brief\n```\n\nFor each interface, document:\n1. Is it up or down?\n2. What speed/duplex is reported?\n3. Is there an IP address?\n\nIf an interface shows `administratively down`, it has been shut with the `shutdown` command. If it shows `down/down` (not admin down), the physical link is absent — in GNS3 this means the link isn't drawn between devices.\n\nFinally, in your notes draw the physical Pantheon topology (R1 → SW1 → SW2, SW3) and annotate each link with:\n- Cable type you'd use in production\n- Expected interface speed\n- SFP type if applicable",
+      "hint": "In GNS3, all links between devices show as 'up' once the cable is drawn and the devices are started. A `down/down` interface (not admin down) in GNS3 almost always means the GNS3 link between those two device nodes hasn't been drawn yet. Check your GNS3 topology view and add the missing connection.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Physical interface status verified and topology documented",
+        "description": "Notes show output from `show interfaces GigabitEthernet0/0`, `show interfaces status`, and `show ip interface brief` on R1. Physical topology diagram annotated with cable types, speeds, and SFP types for each link."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "The Pantheon GNS3 topology is wired up, but you need to explain cable choices to your manager and verify physical state in Cisco IOS. Physical media affects Layer 1 — the foundation of OSI. Every `show interfaces` output you'll read going forward reports physical layer metrics you need to understand.",
+      "objective": "Understand copper and fiber standards, select appropriate cable types for each Pantheon link, and verify interface physical status using Cisco IOS `show interfaces` and `show interfaces status`.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Learn copper UTP standards and auto-negotiation in Cisco IOS.** Cisco interfaces support auto-negotiation of speed and duplex. Understanding when auto-negotiation works and when it causes problems is critical.\n\n**UTP standards:**\n\n| Category | Max speed | Max distance | Use |\n|---|---|---|---|\n| Cat5e | 1 Gbps | 100 m | Legacy LAN |\n| Cat6 | 10 Gbps* | 55 m (10G) / 100 m (1G) | Modern LAN |\n| Cat6a | 10 Gbps | 100 m | 10G to desktop |\n\n**Cisco IOS duplex and speed behavior:**\n- Both sides `auto`: negotiate highest common speed and full duplex → ideal\n- One side `auto`, other side hardcoded: **duplex mismatch** — the auto side defaults to half duplex at lower speeds → packet loss, collisions, CRC errors\n- Both sides hardcoded to same speed/duplex: works, but no flexibility\n\n**Cisco IOS speed/duplex commands:**\n```\ninterface GigabitEthernet0/0\n duplex auto\n speed auto\n```\n\nVerify the result:\n```\nshow interfaces GigabitEthernet0/0\n```\nLook for: `Full Duplex, 1000Mbps` — this confirms auto-negotiation succeeded at 1 Gbps full duplex.\n\n**Duplex mismatch symptom:** Interface shows `up/up` but performance is terrible and `show interfaces` shows incrementing CRC errors and input errors. One side is sending full-duplex, the other is in half-duplex CSMA/CD mode — collisions detected as errors.",
+          "hint": "Duplex mismatch is one of the most common LAN problems in production. The symptom is: link is up, pings work, but throughput is terrible (often < 10% of expected). Check `show interfaces` for incrementing CRC errors or late collisions. Fix: set both sides to `duplex full` or both to `duplex auto` and let them negotiate.",
+          "validation": {
+            "type": "manual_check",
+            "value": "UTP standards and Cisco IOS duplex behavior documented",
+            "description": "Notes show UTP category table. Cisco IOS `duplex auto`/`speed auto` commands written. Duplex mismatch symptom and diagnostic command (`show interfaces` for CRC errors) documented."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Learn fiber optic standards and SFP transceivers for Cisco IOS.** Cisco uses SFP and SFP+ modules for fiber uplinks. Understanding which module to use prevents expensive mistakes (wrong fiber type or wrong wavelength).\n\n**Multimode vs Single-mode for Cisco:**\n\n| Cisco SFP part | Standard | Media | Max dist |\n|---|---|---|---|\n| GLC-SX-MMD | 1000BASE-SX | OM1/OM2 MMF | 550 m |\n| GLC-LH-SMD | 1000BASE-LX | SMF | 10 km |\n| SFP-10G-SR | 10GBASE-SR | OM3/OM4 MMF | 300 m |\n| SFP-10G-LR | 10GBASE-LR | SMF | 10 km |\n| SFP-10G-T | 10GBASE-T | Cat6a copper | 100 m |\n| DAC-2M | 10G DAC | Passive copper | 2 m |\n\nCisco IOS identifies the SFP type in `show interfaces`:\n```\nGigabitEthernet1/1 is up, line protocol is up\n  Hardware is GBIC, address is 0012.7ffe.00a1\n  Description: Uplink to SW2\n  MTU 1500 bytes, BW 1000000 Kbit/sec\n  ...\n  SFP-GE-S, address is 0012.7ffe.00a1\n```\n\nKey Cisco IOS verification:\n- [[c]]show interfaces GigabitEthernet1/1 transceiver[[/c]] — SFP temp, voltage, Tx/Rx power (DOM — Digital Optical Monitoring)\n- Tx power too low = fiber is too long for this SFP, or connector is dirty\n- Rx power too low = fiber break or wrong fiber type\n\nFor GNS3: physical SFP type is simulated — GNS3 links always show as copper GigabitEthernet. Document the SFP choices you'd make in a real Pantheon deployment.",
+          "hint": "Always check DOM data (`show interfaces transceiver`) when a fiber link flaps or shows errors. Rx power below -20 dBm is typically a problem (too weak). A dirty LC connector can attenuate signal by 3–10 dB — clean fiber connectors before troubleshooting further. 'Cleaning a connector' is one of the cheapest fixes in networking.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Cisco SFP types and DOM monitoring documented",
+            "description": "Notes show Cisco SFP part numbers with standard, media, and max distance. `show interfaces transceiver` DOM monitoring documented with Tx/Rx power thresholds. GNS3 vs real-world distinction noted."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Select cable types for each Pantheon link and document the rationale.** A real network engineer provides justification for every media choice — cable type, SFP selection, and distance constraint.\n\n**Pantheon cable selection:**\n\n| Link | Devices | Speed target | Cable choice | Cisco IOS interface |\n|---|---|---|---|---|\n| PC ↔ SW1 access | PC to SW1 Fa0/x | 1 Gbps | Cat6 straight-through | FastEthernet or GigabitEthernet |\n| SW1 ↔ SW2 uplink | SW1 Gi0/1 to SW2 Gi0/1 | 10 Gbps | Cat6a UTP or fiber (SR) | GigabitEthernet or TenGigabitEthernet |\n| SW1 ↔ R1 | SW1 Gi0/0 to R1 Gi0/0 | 1 Gbps | Cat6 straight-through | GigabitEthernet |\n| Future campus | Building A to B | 10 Gbps | SMF 10GBASE-LR | TenGigabitEthernet + SFP-10G-LR |\n\nIn Cisco IOS, configure interface speed and duplex:\n```\ninterface GigabitEthernet0/0\n description Link-to-SW1\n duplex full\n speed 1000\n no shutdown\n```\n\nOr with auto-negotiation (recommended):\n```\ninterface GigabitEthernet0/0\n description Link-to-SW1\n duplex auto\n speed auto\n no shutdown\n```",
+          "hint": "In GNS3, all interfaces auto-negotiate and there are no real cables. The `speed` and `duplex` commands still work in GNS3 IOS — but you won't see real-world effects like duplex mismatch because there's no actual link speed to disagree on. Configure `duplex auto / speed auto` as best practice for the lab, and understand when you'd deviate in production.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Pantheon cable selection table complete with Cisco IOS commands",
+            "description": "Notes show the Pantheon cable selection table with speed, cable type, Cisco IOS interface name, and `duplex`/`speed` configuration for each link. Rationale written for each choice."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Verify physical interface status on R1 and SW1 using Cisco IOS.** Open GNS3, start R1 and SW1. Connect to each device console.\n\n**On R1, run:**\n```\nshow interfaces GigabitEthernet0/0\nshow interfaces status\nshow ip interface brief\n```\n\n**Interpret the output:**\n\n| Output | Meaning |\n|---|---|\n| `GigabitEthernet0/0 is up, line protocol is up` | Layer 1 up, Layer 2 up — working |\n| `GigabitEthernet0/0 is up, line protocol is down` | Layer 1 up, Layer 2 down — mismatched encapsulation or keepalive issue |\n| `GigabitEthernet0/0 is administratively down` | `shutdown` applied — fix with `no shutdown` |\n| `GigabitEthernet0/0 is down, line protocol is down` | No physical link — check cable in GNS3 |\n\n**On SW1, run:**\n```\nshow interfaces status\n```\n\nExpected output shows all connected ports:\n```\nPort      Name    Status     Vlan   Duplex Speed Type\nGi0/0             connected  1      a-full a-1000 10/100/1000BaseTX\nGi0/1             notconnect 1      auto   auto   10/100/1000BaseTX\n```\n\n`a-full` and `a-1000` = auto-negotiated full-duplex at 1 Gbps — this is ideal. `notconnect` means no cable on that port.\n\nDocument the status of every interface on both R1 and SW1 in your notes.",
+          "hint": "If R1's GigabitEthernet0/0 shows `administratively down`, that's expected on a fresh IOS device — interfaces start shut by default on Cisco IOS routers (but NOT on Cisco switches — switch ports come up by default). You'll fix this with `no shutdown` in the next project. For now, just document what you see.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Interface status documented for R1 and SW1",
+            "description": "Notes show `show interfaces status`, `show ip interface brief`, and `show interfaces GigabitEthernet0/0` output from both R1 and SW1. Each interface's physical status interpreted and documented."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "The Pantheon GNS3 topology is wired up, but you need to document cable choices and verify physical state in Junos. Physical media selection is vendor-agnostic — the cable standards are the same — but Junos verification commands differ from Cisco. Learn the Junos physical layer commands here.",
+      "objective": "Understand copper and fiber standards, select appropriate cables for each Pantheon link, and verify physical interface status using Junos `show interfaces` commands.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Learn copper UTP standards and Junos speed/duplex configuration.**\n\n**UTP standards (same as all vendors):**\n\n| Category | Max speed | Max distance | Use |\n|---|---|---|---|\n| Cat5e | 1 Gbps | 100 m | Legacy |\n| Cat6 | 10 Gbps* | 55 m (10G) | Modern LAN |\n| Cat6a | 10 Gbps | 100 m | 10G LAN |\n\n**Junos speed/duplex configuration:**\n```\nset interfaces ge-0/0/0 speed 1g\nset interfaces ge-0/0/0 duplex full\nset interfaces ge-0/0/0 auto-negotiation\n```\n\nOr leave auto-negotiation on (default in Junos):\n```\ndelete interfaces ge-0/0/0 speed\ndelete interfaces ge-0/0/0 duplex\n```\n\nJunos `auto-negotiation` is enabled by default — no explicit config needed. To disable:\n```\nset interfaces ge-0/0/0 no-auto-negotiation\nset interfaces ge-0/0/0 speed 1g\nset interfaces ge-0/0/0 duplex full\n```\n\nVerify negotiated state:\n```\nshow interfaces ge-0/0/0 detail | match \"Speed|Duplex\"\n```\n\nDuplex mismatch in Junos: interface is `up` but `show interfaces ge-0/0/0 extensive` shows incrementing `input errors` and `CRC/align errors` — same symptom as Cisco, same fix.",
+          "hint": "Junos auto-negotiation is on by default — you rarely need to set speed/duplex explicitly. The exception: connecting to old network devices that don't auto-negotiate correctly, where you must hardcode both sides. If you hardcode one side and leave the other auto, you get duplex mismatch.",
+          "validation": {
+            "type": "manual_check",
+            "value": "UTP standards and Junos speed/duplex commands documented",
+            "description": "Notes show UTP category table. Junos auto-negotiation default noted. Junos `set interfaces` speed/duplex commands and `show interfaces` verification documented. Duplex mismatch symptom and diagnostic noted."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Learn fiber optic standards and SFP transceivers in Junos.** Juniper uses standard industry SFP/SFP+ modules — many are interchangeable with Cisco hardware.\n\n**Common Juniper SFP modules:**\n\n| Juniper part | Standard | Media | Max dist |\n|---|---|---|---|\n| SFP-1GE-SX | 1000BASE-SX | OM1/OM2 MMF | 550 m |\n| SFP-1GE-LX | 1000BASE-LX | SMF | 10 km |\n| SFP-10GE-SR | 10GBASE-SR | OM3/OM4 MMF | 300 m |\n| SFP-10GE-LR | 10GBASE-LR | SMF | 10 km |\n| SFP-10GE-DAC | 10G DAC | Passive copper | 1–7 m |\n\nJunos fiber verification:\n```\nshow interfaces ge-0/0/0 detail\nshow interfaces ge-0/0/0 diagnostics optics\n```\n\n`show interfaces diagnostics optics` is the Junos equivalent of Cisco's `show interfaces transceiver` — it shows DOM data: Tx power, Rx power, temperature, voltage. This is your first stop when a fiber link is flapping or showing errors.\n\nNormal Rx power range: -3 to -20 dBm for most SFPs. Below -20 dBm = problem (dirty fiber, wrong SFP type, fiber too long).",
+          "hint": "Junos `show interfaces ge-0/0/0 diagnostics optics` is one of the most useful troubleshooting commands for fiber issues. If Rx power reads `-40 dBm` (well below threshold), the fiber is either broken, dirty, or you have a mode mismatch (MMF SFP on SMF fiber, or vice versa).",
+          "validation": {
+            "type": "manual_check",
+            "value": "Juniper SFP types and diagnostics optics documented",
+            "description": "Notes show Juniper SFP part numbers with standard, media, and max distance. `show interfaces diagnostics optics` documented with normal Rx power range. DOM monitoring purpose explained."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Select cable types for each Pantheon link — Junos interface names.**\n\n**Pantheon cable selection with Junos interface naming:**\n\nJunos interface naming convention:\n- `ge-0/0/0` = GigabitEthernet, FPC 0, PIC 0, port 0\n- `xe-0/0/0` = 10 GigabitEthernet\n- `et-0/0/0` = 100 GigabitEthernet\n- EX switch ports: `ge-0/0/0` to `ge-0/0/47` (48-port)\n\n| Link | Junos interface | Speed | Cable |\n|---|---|---|---|\n| PC ↔ EX switch access | ge-0/0/1 (switch) | 1 Gbps | Cat6 UTP |\n| SW1 ↔ SW2 uplink | ge-0/0/0 both sides | 10 Gbps | xe-0/0/0 with SFP-10GE-SR |\n| EX switch ↔ R1 | ge-0/0/0 (both) | 1 Gbps | Cat6 UTP |\n| Future campus uplink | xe-0/0/0 | 10 Gbps | SMF + SFP-10GE-LR |\n\nJunos interface enable (no shutdown equivalent):\n```\ndelete interfaces ge-0/0/0 disable\n```\nor:\n```\nset interfaces ge-0/0/0 enable\n```\n\nJunos interface disable (shutdown equivalent):\n```\nset interfaces ge-0/0/0 disable\n```",
+          "hint": "Junos `disable` on an interface is equivalent to Cisco `shutdown`. The default state of Junos physical interfaces is enabled (no disable). So on a fresh Junos device, physical interfaces come up automatically when a cable is connected — unlike Cisco IOS routers where interfaces start in `shutdown` state.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Pantheon cable selection with Junos interface names documented",
+            "description": "Notes show cable selection table with Junos `ge-`/`xe-`/`et-` interface naming. Junos `disable`/`delete disable` syntax documented. Difference from Cisco IOS default state (Junos up by default vs Cisco shut by default) noted."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Verify physical interface status on R1 and SW1 using Junos commands.**\n\nOpen GNS3 with Juniper vSRX or vMX as R1 and Juniper EX as SW1.\n\n**On R1, run:**\n```\nshow interfaces terse\nshow interfaces ge-0/0/0\nshow interfaces ge-0/0/0 detail\n```\n\n**Interpret terse output:**\n```\nInterface      Admin Link Proto Local                 Remote\nge-0/0/0       up    up\nge-0/0/0.0     up    up   inet\nge-0/0/1       up    down\n```\n\n| Column | Meaning |\n|---|---|\n| Admin: `up` | Interface is enabled (not `disabled`) |\n| Admin: `down` | Interface is disabled with `set interfaces ge-0/0/0 disable` |\n| Link: `up` | Physical link detected |\n| Link: `down` | No physical link — check GNS3 cable |\n\n**On SW1 (EX switch), run:**\n```\nshow interfaces terse | match \"ge-0\"\nshow interfaces ge-0/0/0 detail | match \"Speed|Duplex\"\n```\n\nDocument every interface status (Admin/Link state) for R1 and SW1.",
+          "hint": "In Junos `show interfaces terse`, if Admin=up and Link=down, the interface is enabled but has no physical connection. In GNS3, this means the cable isn't drawn between those two nodes. If Admin=down, you applied `set interfaces ge-0/0/0 disable` — fix with `delete interfaces ge-0/0/0 disable` and `commit`.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Junos interface status documented for R1 and SW1",
+            "description": "Notes show `show interfaces terse` output from both Junos R1 and EX SW1. Admin/Link state columns interpreted for each interface. Down interfaces explained (disabled or no cable)."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "The Pantheon GNS3 topology is wired up — now document the cable choices and verify physical state in Arista EOS. Arista is common in modern data centers where 10G/25G/100G links are standard. The cable and SFP selection principles are the same across vendors; only the show commands differ.",
+      "objective": "Understand copper and fiber standards, select appropriate cables for each Pantheon link, and verify physical interface status using Arista EOS `show interfaces` and `show interfaces status`.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Learn copper UTP standards and Arista EOS speed/duplex behavior.**\n\n**UTP standards:**\n\n| Category | Max speed | Max distance | Use |\n|---|---|---|---|\n| Cat5e | 1 Gbps | 100 m | Legacy LAN |\n| Cat6 | 10 Gbps* | 55 m (10G) | Standard modern |\n| Cat6a | 10 Gbps | 100 m | 10G to desktop |\n\n**Arista EOS speed/duplex:** Interfaces are `auto` by default (like Juniper). Arista interfaces are also `no shutdown` by default — they come up automatically when a cable is connected.\n\nTo hardcode speed/duplex in Arista EOS:\n```\ninterface Ethernet1\n   speed forced 1000full\n```\n\nOr with auto-negotiation (default):\n```\ninterface Ethernet1\n   speed auto\n```\n\nVerify:\n```\nshow interfaces Ethernet1 status\nshow interfaces Ethernet1\n```\n\nDuplex mismatch in Arista: shows as incrementing `FCS errors` and `alignment errors` in `show interfaces Ethernet1` — same symptom as Cisco and Juniper. Fix: set both sides to auto or both to the same hardcoded speed/duplex.\n\nArista Data Center note: In spine-leaf topologies, Arista typically uses 10G/25G/100G between spine and leaf — all fiber or DAC. 1G copper is only used for out-of-band management (Management1 port).",
+          "hint": "Arista `speed forced 1000full` is the syntax for hardcoding — different from Cisco's `speed 1000` and `duplex full` as separate commands. Arista also accepts `speed 1000` for auto-negotiation at 1G. In data center environments, most Arista-to-Arista links use DAC or fiber — copper 10GBASE-T generates too much heat in dense configurations.",
+          "validation": {
+            "type": "manual_check",
+            "value": "UTP standards and Arista EOS speed configuration documented",
+            "description": "Notes show UTP category table. Arista EOS `speed forced 1000full` and `speed auto` syntax documented. Arista 'no shutdown by default' behavior noted vs Cisco. Duplex mismatch symptoms documented."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Learn fiber optic standards and SFP transceivers in Arista EOS.** Arista uses standard industry SFP/SFP+/QSFP+ modules. Arista is known for supporting third-party (non-Arista) transceivers without requiring a license — a cost advantage over Cisco.\n\n**Common Arista SFP modules:**\n\n| Arista part | Standard | Media | Max dist |\n|---|---|---|---|\n| SFP-1G-SX | 1000BASE-SX | OM1/OM2 MMF | 550 m |\n| SFP-1G-LX | 1000BASE-LX | SMF | 10 km |\n| SFP-10G-SR | 10GBASE-SR | OM3/OM4 MMF | 300 m |\n| SFP-10G-LR | 10GBASE-LR | SMF | 10 km |\n| SFP-10G-T | 10GBASE-T | Cat6a copper | 100 m |\n| QSFP-100G-LR4 | 100GBASE-LR4 | SMF | 10 km |\n| QSFP-100G-SR4 | 100GBASE-SR4 | OM4 MMF | 100 m |\n\nArista fiber verification:\n```\nshow interfaces Ethernet1\nshow interfaces Ethernet1 transceiver\n```\n\n`show interfaces Ethernet1 transceiver` shows DOM data: Tx power, Rx power, temperature, voltage — same purpose as Cisco's transceiver command and Junos diagnostics optics.\n\nArista third-party transceiver note: by default, Arista EOS accepts non-Arista SFPs. Cisco IOS requires a `service unsupported-transceiver` command or uses Cisco-only SFPs. This is a real cost difference in production deployments.",
+          "hint": "Arista's acceptance of third-party transceivers is a significant operational advantage in production — you can use generic or Finisar/Lumentum SFPs at a fraction of Cisco brand cost. Some Cisco platforms now also accept non-Cisco SFPs with `service unsupported-transceiver` but it's not universally supported.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista SFP types and third-party transceiver advantage documented",
+            "description": "Notes show Arista SFP part numbers with standard, media, and distance. `show interfaces transceiver` DOM monitoring documented. Third-party transceiver advantage vs Cisco noted."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Select cable types for each Pantheon link — Arista EOS interface names.**\n\nArista interface naming: `Ethernet1`, `Ethernet2`, etc. (no slot/port notation). Management interface: `Management1`.\n\n| Link | Arista interface | Speed | Cable |\n|---|---|---|---|\n| PC ↔ SW1 access | Ethernet1–24 | 1 Gbps | Cat6 UTP |\n| SW1 ↔ SW2 uplink | Ethernet49 (uplink port) | 10 Gbps | DAC or SFP-10G-SR |\n| SW1 ↔ R1 | Ethernet1 (R1 side) | 1 Gbps | Cat6 UTP |\n| Future campus uplink | Ethernet49 | 10 Gbps | SMF + SFP-10G-LR |\n\nArista interface enable/disable:\n```\ninterface Ethernet1\n   shutdown\n```\nand\n```\ninterface Ethernet1\n   no shutdown\n```\n\nNote: Arista switch interfaces are `no shutdown` by default (like Juniper). Arista router interfaces (on EOS routers) also default to no shutdown — both are the opposite of Cisco IOS routers (which default to shutdown).\n\nArista description config:\n```\ninterface Ethernet1\n   description Link-to-SW1\n   no shutdown\n```",
+          "hint": "Arista `Ethernet1` vs Cisco `GigabitEthernet0/0` vs Juniper `ge-0/0/0` — all refer to a physical port. Arista's naming is the simplest. On Arista, you can range multiple interfaces: `interface Ethernet1-24` to apply config to 24 ports at once — very useful for access layer configuration.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Pantheon cable selection with Arista interface names documented",
+            "description": "Notes show cable selection table with Arista Ethernet naming. Shutdown/no shutdown syntax documented. Arista 'no shutdown by default' noted. Interface range (`interface Ethernet1-24`) documented."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Verify physical interface status on R1 and SW1 using Arista EOS commands.**\n\nOpen GNS3 with Arista vEOS as R1 and SW1.\n\n**On R1, run:**\n```\nshow interfaces status\nshow interfaces Ethernet1\nshow ip interface brief\n```\n\n**Interpret `show interfaces status` output:**\n```\nPort     Name    Status    Vlan  Duplex  Speed  Type\nEt1               connected    1  full    1G    10/100/1000\nEt2               notconnect   1  auto    auto  10/100/1000\nMa1               connected    -  full    1G    Management\n```\n\n| Status | Meaning |\n|---|---|\n| `connected` | Physical link up — cable detected |\n| `notconnect` | No physical link — check GNS3 cable |\n| `disabled` | `shutdown` applied on interface |\n| `errdisabled` | Port shut by EOS due to error (loop, BPDU) |\n\n**On SW1, run:**\n```\nshow interfaces status\nshow lldp neighbors\n```\n\n`show lldp neighbors` is a powerful Arista tool — it immediately shows which devices are connected and on which ports, without needing IP configuration. In GNS3, once links are drawn, LLDP neighbors appear within seconds of device startup.\n\nDocument every interface status for R1 and SW1.",
+          "hint": "Arista `errdisabled` is a common state to troubleshoot — a port goes into errdisabled when EOS detects a problem like a spanning-tree BPDU conflict, a loop, or a port-security violation. Recovery: `shutdown` then `no shutdown` on the interface (or configure auto-recovery). This state doesn't exist on Juniper in the same form.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Arista EOS interface status documented for R1 and SW1",
+            "description": "Notes show `show interfaces status` and `show lldp neighbors` output from both Arista vEOS R1 and SW1. Status field (connected/notconnect/disabled/errdisabled) interpreted for each interface."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

@@ -1,0 +1,9 @@
+{
+  "id": "wireless",
+  "orderIndex": 2,
+  "title": "Wireless Path",
+  "description": "Learn enterprise WLAN design and operations.",
+  "color": "#EA580C",
+  "comingSoon": true,
+  "modules": []
+}

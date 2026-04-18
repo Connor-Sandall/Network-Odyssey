@@ -1,0 +1,20 @@
+{
+  "id": "getting-started",
+  "title": "Getting Started",
+  "description": "Install your lab tools and build the Pantheon Day 0 baseline topology.",
+  "required": true,
+  "subtopics": [
+    {
+      "id": "emulation-software",
+      "orderIndex": 1,
+      "title": "Lab Software Setup",
+      "description": "Install and verify GNS3, Packet Tracer, and IOS images."
+    },
+    {
+      "id": "lab-environment",
+      "orderIndex": 2,
+      "title": "Your First Lab",
+      "description": "Build your first topology and save Pantheon Day 0 baseline."
+    }
+  ]
+}

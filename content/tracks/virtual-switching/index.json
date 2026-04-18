@@ -1,0 +1,9 @@
+{
+  "id": "virtual-switching",
+  "orderIndex": 2,
+  "title": "Virtual Switching",
+  "description": "Learn virtual switching and overlay networking.",
+  "color": "#7C3AED",
+  "comingSoon": true,
+  "modules": []
+}

@@ -1,0 +1,44 @@
+{
+  "id": "networking-foundations",
+  "trackId": "cisco",
+  "orderIndex": 1,
+  "title": "Networking Foundations",
+  "description": "Build the mental models that every network engineer uses daily. Covers the OSI model, TCP/IP model, binary and hex math, IPv4 addressing, VLSM subnetting, physical media, and device roles — then applies all of it in the first live Pantheon configuration.",
+  "cardDescription": "Before you can build a network, you need to think like a network. This module takes you from zero to your first working device configuration.",
+  "PantheonStartState": "Day 0 — R1 (router), SW1, SW2, SW3 (switches) powered on in GNS3. All interfaces administratively down, no IP addresses configured, no hostnames set.",
+  "PantheonEndState": "Day 1 — R1 configured with hostname, enable secret, SSH on VTY lines, GigabitEthernet0/0 at 192.168.10.1/24, GigabitEthernet0/1 at 203.0.113.1/30, and Loopback0 at 10.255.255.1/32. SW1, SW2, SW3 have hostnames configured. All configs saved to startup-config.",
+  "subtopics": [
+    {
+      "id": "network-models",
+      "orderIndex": 1,
+      "title": "Network Models",
+      "description": "The OSI 7-layer model and the TCP/IP 4-layer model — the two frameworks that every protocol, every device, and every troubleshooting conversation references.",
+      "projectCount": 2,
+      "totalXP": 200
+    },
+    {
+      "id": "addressing",
+      "orderIndex": 2,
+      "title": "IP Addressing and Subnetting",
+      "description": "Binary and hexadecimal math, IPv4 structure, RFC 1918 private space, CIDR notation, VLSM design, and the complete Pantheon address plan.",
+      "projectCount": 3,
+      "totalXP": 450
+    },
+    {
+      "id": "network-devices",
+      "orderIndex": 3,
+      "title": "Network Devices and First Configuration",
+      "description": "How hubs, switches, and routers make forwarding decisions at Layers 1, 2, and 3 — then applying that knowledge in the first live Pantheon configuration.",
+      "projectCount": 2,
+      "totalXP": 450
+    },
+    {
+      "id": "cabling-and-media",
+      "orderIndex": 4,
+      "title": "Cabling and Physical Media",
+      "description": "Copper UTP categories, fiber optic multimode vs single-mode, SFP transceiver standards, and physical interface verification in GNS3.",
+      "projectCount": 1,
+      "totalXP": 100
+    }
+  ]
+}

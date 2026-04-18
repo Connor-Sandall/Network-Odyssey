@@ -1,0 +1,215 @@
+{
+  "id": "getting-started/emulation-software/packet-tracer-setup",
+  "title": "Cisco Packet Tracer Setup",
+  "difficulty": "easy",
+  "xpReward": 50,
+  "track": "getting-started",
+  "topology": {
+    "startingState": "No lab environment exists.",
+    "endingState": "Cisco Packet Tracer is installed and you have verified it launches and accepts a basic topology.",
+    "diagramRef": null,
+    "devices": ["Cisco 2911 router (simulated)", "Cisco 2960 switch (simulated)"]
+  },
+  "emulationSoftware": "Packet Tracer",
+  "scenario": "Pantheon Technologies is a fast-growing company and you're ramping up quickly as the new network admin. While GNS3 is your long-term lab platform, Cisco Packet Tracer is a lightweight simulator you can use anywhere — no VM required, no images to source. It's the fastest way to sketch a topology and verify basic connectivity when you're learning a new concept and don't yet have a full GNS3 lab set up.",
+  "objective": "Create a free Cisco Networking Academy account, install Packet Tracer, and confirm it works by building a minimal two-device test topology.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Create a Cisco Networking Academy account.** Open a browser and go to [[c]]netacad.com[[/c]]. Click **Sign Up** and create a free personal account. Use your real email address — Packet Tracer's login is tied to this account. Account creation takes about two minutes. Once registered, log in and confirm you can reach the NetAcad dashboard.",
+      "hint": "The NetAcad account is separate from a Cisco.com account. If you already have a Cisco.com or DevNet account, you still need a NetAcad account specifically — Packet Tracer authenticates against NetAcad, not Cisco.com.",
+      "validation": {
+        "type": "manual_check",
+        "value": "NetAcad account created",
+        "description": "You can log in at netacad.com and see the Networking Academy dashboard."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**Download Packet Tracer.** Navigate to [[c]]skillsforall.com[[/c]] (Cisco's free learning platform). In the course catalog, search for **Cisco Packet Tracer** or enroll in any free introductory networking course — enrollment grants download access. Alternatively, once logged into netacad.com, look for the **Resources** section which links directly to the Packet Tracer download page. Download the Windows installer for the latest version.",
+      "hint": "The download page sometimes asks you to enroll in a free course before the download button appears. Enrolling in 'Introduction to Packet Tracer' (free) is the fastest path to the download.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Installer downloaded",
+        "description": "You have a Packet Tracer Windows installer (e.g. CiscoPacketTracer_x_x_x_windows.exe) in your Downloads folder."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**Install Packet Tracer.** Run the installer you downloaded. Accept the license agreement and use the default installation path. When the installer finishes, launch Packet Tracer from the Start menu. On first launch, a login dialog will appear — log in with your **NetAcad credentials** (the account you created in Task 1). Packet Tracer validates your license against NetAcad each time it starts; without login it runs in a limited offline mode.",
+      "hint": "If Packet Tracer opens to a blank screen without the login prompt, go to Help > Log In. Do not skip login — unauthenticated mode disables saving and some device features.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Packet Tracer installed and logged in",
+        "description": "Packet Tracer opens and shows the main canvas. Your NetAcad username appears in the top-right corner of the application window."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**Build a test topology.** In Packet Tracer, locate the device panel at the bottom of the screen. Under **Routers**, drag a **2911** router onto the canvas. Under **Switches**, drag a **2960** switch onto the canvas. Click the **Connections** icon (the lightning bolt in the device panel), select **Copper Straight-Through**, and click the router then the switch to connect them — choose [[c]]GigabitEthernet0/0[[/c]] on the router and [[c]]GigabitEthernet0/1[[/c]] on the switch. Power on both devices by clicking each one and selecting the power button if they are not already on. Click the router, go to the **CLI** tab, and when the prompt appears type:\n```\nshow version\n```\nYou should see the IOS version and hardware information for the simulated 2911.",
+      "hint": "If the link between the router and switch shows as a red dot after connecting, wait 10-15 seconds — devices go through an initialization cycle. The dot turns green once STP converges and the interface comes up.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Test topology functional",
+        "description": "The show version command returns IOS version output in the router CLI. The link between the router and switch shows a green dot on both ends."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "Pantheon Technologies is a fast-growing company and you're ramping up quickly as the new network admin. While GNS3 is your long-term lab platform for running real Cisco IOSv images, Cisco Packet Tracer is a lightweight simulator you can use anywhere — no VM required. It's the fastest way to test a concept and verify Cisco CLI syntax when you're away from your full GNS3 lab.",
+      "objective": "Create a free Cisco Networking Academy account, install Packet Tracer, and confirm it works by building a minimal two-device topology and running show version on a Cisco 2911 router.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Create a Cisco Networking Academy account.** Go to [[c]]netacad.com[[/c]] and sign up for a free personal account. This account is required to download and authenticate Packet Tracer. Log in and confirm you reach the NetAcad dashboard.",
+          "hint": "This is a NetAcad account, not a Cisco.com or DevNet account. Even if you have those, create a NetAcad account separately.",
+          "validation": {
+            "type": "manual_check",
+            "value": "NetAcad account created",
+            "description": "You can log in at netacad.com and see the Networking Academy dashboard."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Download Packet Tracer.** Go to [[c]]skillsforall.com[[/c]] and enroll in the free **Introduction to Packet Tracer** course to unlock the download. Or go directly to the Resources section of netacad.com after logging in. Download the Windows installer.",
+          "hint": "Free course enrollment is required before the download button appears on skillsforall.com.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Installer downloaded",
+            "description": "You have a Packet Tracer Windows installer in your Downloads folder."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Install and log in to Packet Tracer.** Run the installer with default settings. Launch Packet Tracer and log in with your NetAcad credentials when prompted. Your username should appear in the top-right corner of the application.",
+          "hint": "If the login prompt doesn't appear automatically, go to Help > Log In. Running without login disables saving.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Packet Tracer running and authenticated",
+            "description": "Packet Tracer shows the main canvas with your NetAcad username visible."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Build a test topology and run show version.** Drag a **2911** router and a **2960** switch onto the canvas. Connect them with a **Copper Straight-Through** cable — [[c]]GigabitEthernet0/0[[/c]] on the router to [[c]]GigabitEthernet0/1[[/c]] on the switch. Open the router CLI tab and run:\n```\nshow version\n```\nVerify the command returns Cisco IOS version and platform information.",
+          "hint": "New link dots show as orange/red initially — wait 10-15 seconds for STP to converge and the link to turn green.",
+          "validation": {
+            "type": "manual_check",
+            "value": "show version returns output",
+            "description": "The router CLI shows Cisco IOS version, uptime, and hardware details. The link between router and switch is green."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "Pantheon Technologies is a fast-growing company and you're ramping up as the new network admin. While GNS3 hosts your full Juniper vJunos-evolved labs, Cisco Packet Tracer is a quick sanity-check tool for basic IP connectivity concepts — it's available anywhere without needing a VM. Later in the course your primary platform will be GNS3 with Juniper images, but Packet Tracer covers the fundamentals.",
+      "objective": "Create a free Cisco Networking Academy account, install Packet Tracer, and confirm it works with a basic two-device test. Note that Packet Tracer uses Cisco device simulations only — Juniper-specific syntax is practiced in GNS3 labs.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Create a Cisco Networking Academy account.** Go to [[c]]netacad.com[[/c]] and sign up for a free personal account. This is required to download and use Packet Tracer. Log in and confirm you reach the NetAcad dashboard.",
+          "hint": "Packet Tracer authenticates against NetAcad, not Juniper or Cisco.com accounts. Create a new account even if you have other Cisco accounts.",
+          "validation": {
+            "type": "manual_check",
+            "value": "NetAcad account created",
+            "description": "You can log in at netacad.com and see the Networking Academy dashboard."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Download Packet Tracer.** Go to [[c]]skillsforall.com[[/c]] and enroll in the free **Introduction to Packet Tracer** course to unlock the download, or find the download via the Resources section at netacad.com. Download the Windows installer.",
+          "hint": "Course enrollment is the easiest path to the download link on skillsforall.com.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Installer downloaded",
+            "description": "You have a Packet Tracer Windows installer in your Downloads folder."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Install and log in to Packet Tracer.** Run the installer with default settings. Launch Packet Tracer and log in with your NetAcad credentials. Your username appears in the top-right corner when successfully authenticated.",
+          "hint": "Use Help > Log In if the prompt does not appear automatically. Running unauthenticated disables file saving.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Packet Tracer running and authenticated",
+            "description": "Packet Tracer shows the main canvas with your NetAcad username visible."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Build a test topology.** Drag a **2911** router and a **2960** switch onto the canvas. Connect them with a **Copper Straight-Through** cable on [[c]]GigabitEthernet0/0[[/c]] (router) to [[c]]GigabitEthernet0/1[[/c]] (switch). Open the router CLI and run:\n```\nshow version\n```\nNote: Packet Tracer only simulates Cisco devices. Your Juniper syntax practice will happen in GNS3 with vJunos-evolved images. Packet Tracer is here to get you comfortable with topology building and basic IP concepts.",
+          "hint": "Link dots start orange/red — give STP 10-15 seconds to converge before they turn green.",
+          "validation": {
+            "type": "manual_check",
+            "value": "show version returns output",
+            "description": "The router CLI shows Cisco IOS version information. The link between devices is green."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "Pantheon Technologies is a fast-growing company and you're ramping up as the new network admin. While GNS3 hosts your full Arista vEOS-lab environments, Cisco Packet Tracer is a quick tool for testing basic IP connectivity concepts without spinning up a VM. Later in the course your primary platform is GNS3 with Arista images, but Packet Tracer covers the fundamentals you need first.",
+      "objective": "Create a free Cisco Networking Academy account, install Packet Tracer, and confirm it works with a basic two-device test. Note that Packet Tracer uses Cisco device simulations only — Arista-specific EOS syntax is practiced in GNS3 labs.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Create a Cisco Networking Academy account.** Go to [[c]]netacad.com[[/c]] and sign up for a free personal account. This is required to download and use Packet Tracer. Log in and confirm you reach the NetAcad dashboard.",
+          "hint": "Packet Tracer authenticates against NetAcad specifically. Create a new account even if you have an Arista or Cisco.com account.",
+          "validation": {
+            "type": "manual_check",
+            "value": "NetAcad account created",
+            "description": "You can log in at netacad.com and see the Networking Academy dashboard."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**Download Packet Tracer.** Go to [[c]]skillsforall.com[[/c]] and enroll in the free **Introduction to Packet Tracer** course to unlock the download, or use the Resources section at netacad.com. Download the Windows installer.",
+          "hint": "Course enrollment is the easiest path to the download on skillsforall.com.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Installer downloaded",
+            "description": "You have a Packet Tracer Windows installer in your Downloads folder."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**Install and log in to Packet Tracer.** Run the installer with default settings. Launch Packet Tracer and log in with your NetAcad credentials. Your username should appear in the top-right corner.",
+          "hint": "Use Help > Log In if the prompt doesn't appear. Running unauthenticated disables file saving.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Packet Tracer running and authenticated",
+            "description": "Packet Tracer shows the main canvas with your NetAcad username visible."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**Build a test topology.** Drag a **2911** router and a **2960** switch onto the canvas. Connect them with a **Copper Straight-Through** cable on [[c]]GigabitEthernet0/0[[/c]] (router) to [[c]]GigabitEthernet0/1[[/c]] (switch). Open the router CLI and run:\n```\nshow version\n```\nNote: Packet Tracer only simulates Cisco devices. Arista EOS syntax practice happens in GNS3 with vEOS-lab images in later labs.",
+          "hint": "Link dots start orange/red — give STP 10-15 seconds before they turn green.",
+          "validation": {
+            "type": "manual_check",
+            "value": "show version returns output",
+            "description": "The router CLI shows Cisco IOS version information. The link between devices is green."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}

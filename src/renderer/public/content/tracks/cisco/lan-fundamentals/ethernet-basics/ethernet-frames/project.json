@@ -1,0 +1,259 @@
+{
+  "id": "cisco/lan-fundamentals/ethernet-basics/ethernet-frames",
+  "title": "Ethernet Frames",
+  "difficulty": "easy",
+  "xpReward": 150,
+  "track": "cisco",
+  "topology": {
+    "startingState": "R1, SW1, SW2, SW3, PC1-PC3 booted with hostname, enable secret, local admin user, SSH, and interface descriptions configured. No VLANs, no trunks.",
+    "endingState": "No configuration changes — this is an observation and analysis lab. Students have documented MAC addresses, ARP behavior, and broadcast forwarding on SW1.",
+    "diagramRef": null,
+    "devices": ["SW1", "PC1"]
+  },
+  "emulationSoftware": "Either",
+  "scenario": "You've just joined Pantheon Technologies as the network admin. Before you start segmenting the network with VLANs, your manager wants you to confirm you understand how frames actually move across the wire. Right now everything is on one flat network — understanding Ethernet frame structure and ARP will explain why VLAN segmentation matters so much.",
+  "objective": "Analyze Ethernet II frame structure, identify MAC address components, and observe how ARP and broadcast traffic behave on SW1 before any VLANs are configured.",
+  "tasks": [
+    {
+      "id": "task-1",
+      "orderIndex": 1,
+      "instruction": "**Ethernet II frame structure.** Every frame on Pantheon's network follows the Ethernet II format. The fields in order are:\n\n- **Preamble** (7 bytes): alternating 1s and 0s, used for clock synchronization — not shown in protocol analyzers\n- **SFD** (1 byte, 0xAB): Start Frame Delimiter, signals the actual frame is beginning\n- **Destination MAC** (6 bytes): where the frame is going\n- **Source MAC** (6 bytes): who sent it\n- **EtherType** (2 bytes): identifies the Layer 3 protocol (0x0800 = IPv4, 0x0806 = ARP)\n- **Payload** (46–1500 bytes): the actual data (IP packet, ARP message, etc.)\n- **FCS** (4 bytes): Frame Check Sequence — CRC checksum, dropped by hardware on arrival\n\nIn your lab notes, draw a simple table with each field and its size. This is the structure of every frame Pantheon's switches forward.",
+      "hint": "The Preamble and FCS are handled entirely by hardware and do not appear in Wireshark captures or switch statistics — students sometimes expect to see them.",
+      "validation": {
+        "type": "manual_check",
+        "value": "Frame fields documented",
+        "description": "Student has listed all 7 Ethernet II frame fields with correct byte sizes in their notes."
+      }
+    },
+    {
+      "id": "task-2",
+      "orderIndex": 2,
+      "instruction": "**MAC address format and OUI.** A MAC address is 48 bits, written as 6 hex octets separated by colons or dots (e.g., `00:1A:2B:3C:4D:5E` or `001A.2B3C.4D5E` in Cisco notation). The first 3 octets are the OUI (Organizationally Unique Identifier) assigned to the hardware vendor. The last 3 octets are the device-unique portion assigned by the manufacturer.\n\nOn SW1, run:\n```\nshow interfaces GigabitEthernet0/0\n```\nFind the line that reads `Hardware is...` — it contains SW1's MAC address. Record it. Identify the OUI (first three octets) and look it up at https://www.wireshark.org/tools/oui-lookup.html to confirm the vendor (Cisco). Also run:\n```\nshow interfaces GigabitEthernet0/1\n```\nNote that each physical interface has its own MAC address.",
+      "hint": "In GNS3/Packet Tracer, the MAC addresses are simulated — the OUI lookup may show Cisco or a generic value depending on the image. The structure (OUI + device ID) is what matters.",
+      "validation": {
+        "type": "manual_check",
+        "value": "SW1 MAC recorded",
+        "description": "Student has recorded SW1's GigabitEthernet0/0 MAC address and identified the OUI portion."
+      }
+    },
+    {
+      "id": "task-3",
+      "orderIndex": 3,
+      "instruction": "**ARP — mapping IPs to MACs.** Switches operate at Layer 2 and forward frames based on MAC addresses, not IP addresses. When PC1 needs to reach a destination IP it has no MAC for, it sends an ARP broadcast: \"Who has 192.168.10.1? Tell 192.168.10.10.\" Every device in the broadcast domain receives this. The target replies directly with its MAC.\n\nTrigger ARP activity by having PC1 ping its default gateway (192.168.10.1 — R1's interface, not configured yet, so this ping will fail, but the ARP request will still be generated and flood the switch). Then on SW1, run:\n```\nshow arp\n```\nYou may see partial entries or an empty table if no L3 device responded. This is expected — note that SW1 itself will ARP for its management gateway if you configure a management IP. For now, record the current arp table state.",
+      "hint": "An ARP request uses destination MAC FF:FF:FF:FF:FF:FF — this is what causes a switch to flood the frame out all ports. If the arp table is empty, that is correct output to document at this stage.",
+      "validation": {
+        "type": "manual_check",
+        "value": "ARP table observed",
+        "description": "Student ran 'show arp' on SW1 and documented the output, including whether it is empty and why."
+      }
+    },
+    {
+      "id": "task-4",
+      "orderIndex": 4,
+      "instruction": "**EtherType field — identifying Layer 3 protocols.** The 2-byte EtherType field immediately after the source MAC tells the receiving device what protocol is in the payload. Key values to know:\n\n| EtherType | Protocol |\n|-----------|----------|\n| 0x0800    | IPv4     |\n| 0x0806    | ARP      |\n| 0x86DD    | IPv6     |\n| 0x8100    | 802.1Q VLAN-tagged frame |\n\nThe 0x8100 value is critical — when you configure trunk ports in a later project, switches insert a 4-byte 802.1Q tag immediately after the source MAC. Any device that receives a frame with EtherType 0x8100 knows to read the VLAN tag embedded in that field before processing the payload.\n\nIn your notes, record all four EtherType values. Circle 0x8100 — you will see this referenced again in the trunk-ports project.",
+      "hint": "Students sometimes confuse EtherType with the IP Protocol field (which identifies TCP, UDP, ICMP inside an IP packet). EtherType is in the Ethernet header; IP Protocol is inside the IP header.",
+      "validation": {
+        "type": "manual_check",
+        "value": "EtherType values noted",
+        "description": "Student has documented the four EtherType values and can explain what 0x8100 indicates about 802.1Q tagging."
+      }
+    },
+    {
+      "id": "task-5",
+      "orderIndex": 5,
+      "instruction": "**Observe broadcast forwarding and the MAC address table.** On SW1, run:\n```\nshow mac address-table count\n```\nRecord the number of dynamic entries currently in the table. Now have PC1 send traffic (a ping to any address will work — even a failing ping generates ARP broadcasts). Run the count command again and note any change.\n\nThen run:\n```\nshow mac address-table\n```\nObserve the columns: VLAN, MAC Address, Type (Dynamic/Static), and Ports. Dynamic entries were learned from traffic. The VLAN column shows `1` for everything right now because no VLANs have been configured — every port is in the default VLAN 1 broadcast domain. This is the flat network Pantheon currently has. Document: how many ports are visible, which VLAN they are in, and what problem this creates as Pantheon adds more devices.",
+      "hint": "If the MAC table is empty after sending a ping, verify that PC1 is actually generating traffic. In Packet Tracer, use the ping command from the PC CLI. In GNS3, ensure the PC's interface is up.",
+      "validation": {
+        "type": "manual_check",
+        "value": "MAC table entries documented",
+        "description": "Student ran 'show mac address-table count' and 'show mac address-table', documented at least one dynamic entry, and noted that all entries are in VLAN 1."
+      }
+    }
+  ],
+  "vendorContent": {
+    "cisco": {
+      "scenario": "You've just joined Pantheon Technologies as the network admin. Before you start segmenting the network with VLANs, your manager wants you to confirm you understand how frames actually move across the wire. Right now everything is on one flat network — understanding Ethernet frame structure and ARP will explain why VLAN segmentation matters so much.",
+      "objective": "Analyze Ethernet II frame structure, identify MAC address components, and observe how ARP and broadcast traffic behave on SW1 using Cisco IOS show commands.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Ethernet II frame structure.** Every frame on Pantheon's network follows the Ethernet II format. The fields in order are:\n\n- **Preamble** (7 bytes): alternating 1s and 0s, used for clock synchronization — not shown in protocol analyzers\n- **SFD** (1 byte, 0xAB): Start Frame Delimiter, signals the actual frame is beginning\n- **Destination MAC** (6 bytes): where the frame is going\n- **Source MAC** (6 bytes): who sent it\n- **EtherType** (2 bytes): identifies the Layer 3 protocol (0x0800 = IPv4, 0x0806 = ARP)\n- **Payload** (46–1500 bytes): the actual data (IP packet, ARP message, etc.)\n- **FCS** (4 bytes): Frame Check Sequence — CRC checksum, dropped by hardware on arrival\n\nIn your lab notes, draw a simple table with each field and its size. This is the structure of every frame Pantheon's Cisco switches forward.",
+          "hint": "The Preamble and FCS are handled entirely by hardware and do not appear in Wireshark captures or Cisco show command output.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Frame fields documented",
+            "description": "Student has listed all 7 Ethernet II frame fields with correct byte sizes in their notes."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**MAC address format and OUI.** A MAC address is 48 bits. Cisco IOS displays them in dotted hex notation (e.g., `001a.2b3c.4d5e`). The first 3 octets (first 6 hex characters) are the OUI.\n\nOn SW1, run:\n```\nshow interfaces GigabitEthernet0/0\n```\nFind the `Hardware is` line to get SW1's MAC address. Record it. Then run:\n```\nshow interfaces GigabitEthernet0/1\n```\nNote that each interface has its own unique MAC address derived from the switch's base MAC with an offset.",
+          "hint": "Cisco IOS formats MACs as xxxx.xxxx.xxxx (dotted quad-hex). Convert to colon notation (xx:xx:xx:xx:xx:xx) if using an OUI lookup tool.",
+          "validation": {
+            "type": "manual_check",
+            "value": "SW1 MAC recorded",
+            "description": "Student has recorded SW1's GigabitEthernet0/0 MAC address in Cisco dotted-hex format and identified the OUI portion."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**ARP — mapping IPs to MACs.** When PC1 needs to reach a destination IP it has no MAC for, it sends an ARP broadcast to FF:FF:FF:FF:FF:FF. SW1 floods this out all ports.\n\nTrigger ARP activity by having PC1 ping its default gateway (192.168.10.1). The ping will fail because R1's sub-interfaces are not configured yet, but the ARP request will still be generated. Then on SW1, run:\n```\nshow arp\n```\nRecord the output. Note the Protocol, Address, Age, Hardware Address, and Interface columns.",
+          "hint": "An empty ARP table at this stage is correct — SW1 only builds ARP entries for its own Layer 3 interfaces (SVIs). PC ARP entries live on the PCs themselves.",
+          "validation": {
+            "type": "manual_check",
+            "value": "ARP table observed",
+            "description": "Student ran 'show arp' on SW1 and documented the output, noting whether entries exist and which interface they are associated with."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**EtherType field — identifying Layer 3 protocols.** The 2-byte EtherType field immediately after the source MAC tells the receiving device what protocol is in the payload. Key values to know:\n\n| EtherType | Protocol |\n|-----------|----------|\n| 0x0800    | IPv4     |\n| 0x0806    | ARP      |\n| 0x86DD    | IPv6     |\n| 0x8100    | 802.1Q VLAN-tagged frame |\n\nWhen you configure Cisco trunk ports later, IOS inserts an 802.1Q tag (EtherType 0x8100) after the source MAC. Devices that don't understand 0x8100 drop the frame — this is why access ports must never receive tagged frames.\n\nIn your notes, record all four EtherType values and their meanings.",
+          "hint": "Students sometimes confuse EtherType with IP Protocol number. EtherType is in the Ethernet header. IP Protocol (e.g., 6=TCP, 17=UDP, 1=ICMP) is inside the IP header payload.",
+          "validation": {
+            "type": "manual_check",
+            "value": "EtherType values noted",
+            "description": "Student has documented the four EtherType values and can explain what 0x8100 indicates about 802.1Q tagging."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Observe broadcast forwarding and the MAC address table.** On SW1, run:\n```\nshow mac address-table count\n```\nRecord the count. Have PC1 generate traffic (ping any IP), then run:\n```\nshow mac address-table\n```\nObserve the columns: VLAN, MAC Address, Type, and Ports. All entries should show VLAN 1 because no VLANs are configured. This is Pantheon's current flat broadcast domain — every device on SW1, SW2, and SW3 shares one broadcast domain. Document the number of entries and note that every ARP broadcast from any PC reaches every other device on the network.",
+          "hint": "If the MAC table is empty after PC1 sends traffic, verify the ping is being sent from PC1's command line, not from the switch itself. The switch learns MACs from traffic it forwards, not traffic it generates.",
+          "validation": {
+            "type": "manual_check",
+            "value": "MAC table entries documented",
+            "description": "Student ran 'show mac address-table' on SW1, documented at least one dynamic entry, and confirmed all entries are in VLAN 1."
+          }
+        }
+      ]
+    },
+    "juniper": {
+      "scenario": "You've just joined Pantheon Technologies as the network admin. Before you start segmenting the network with VLANs, your manager wants you to confirm you understand how frames actually move across the wire. Right now everything is on one flat network — understanding Ethernet frame structure and ARP will explain why VLAN segmentation matters so much.",
+      "objective": "Analyze Ethernet II frame structure, identify MAC address components, and observe how ARP and broadcast traffic behave on SW1 using Juniper Junos show commands.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Ethernet II frame structure.** Every frame on Pantheon's network follows the Ethernet II format. The fields in order are:\n\n- **Preamble** (7 bytes): clock synchronization — not visible in protocol analyzers\n- **SFD** (1 byte, 0xAB): Start Frame Delimiter\n- **Destination MAC** (6 bytes): where the frame is going\n- **Source MAC** (6 bytes): who sent it\n- **EtherType** (2 bytes): 0x0800=IPv4, 0x0806=ARP, 0x8100=802.1Q\n- **Payload** (46–1500 bytes): the IP packet or ARP message\n- **FCS** (4 bytes): CRC checksum, stripped by hardware\n\nIn your lab notes, draw a table with each field and its size.",
+          "hint": "The Preamble and FCS are handled by hardware and do not appear in Junos show command output or packet captures.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Frame fields documented",
+            "description": "Student has listed all 7 Ethernet II frame fields with correct byte sizes."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**MAC address format and OUI.** On Juniper EX switches, find SW1's MAC address with:\n```\nshow interfaces ge-0/0/0 | grep \"Hardware address\"\n```\nOr use the longer form:\n```\nshow interfaces ge-0/0/0 detail\n```\nLook for the `Hardware address` line. Record the MAC. The first 3 octets are the OUI (Juniper's OUI is typically `2c:6b:f5` or similar depending on the platform/emulator).",
+          "hint": "In Junos, interface names follow the format ge-[FPC]/[PIC]/[port]. On an EX switch in a lab, ge-0/0/0 is the first access port. Use 'show interfaces terse' to list all interfaces quickly.",
+          "validation": {
+            "type": "manual_check",
+            "value": "SW1 MAC recorded",
+            "description": "Student has recorded SW1's ge-0/0/0 MAC address and identified the OUI portion."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**ARP — mapping IPs to MACs.** Have PC1 ping its default gateway (192.168.10.1) to trigger ARP activity. Then on SW1, run:\n```\nshow arp\n```\nThis shows the ARP table for any Layer 3 interfaces (IRBs) configured on the switch. Also check the MAC learning table:\n```\nshow ethernet-switching table\n```\nThis is the Junos equivalent of the Cisco MAC address table. Note the interface, VLAN, and MAC columns.",
+          "hint": "In Junos, 'show arp' shows Layer 3 ARP entries (for IRB interfaces). 'show ethernet-switching table' shows Layer 2 MAC learning entries. These are separate tables — do not confuse them.",
+          "validation": {
+            "type": "manual_check",
+            "value": "ARP table observed",
+            "description": "Student ran both 'show arp' and 'show ethernet-switching table' on SW1 and documented the output."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**EtherType field — identifying Layer 3 protocols.** The 2-byte EtherType field identifies the Layer 3 protocol in the payload:\n\n| EtherType | Protocol |\n|-----------|----------|\n| 0x0800    | IPv4     |\n| 0x0806    | ARP      |\n| 0x86DD    | IPv6     |\n| 0x8100    | 802.1Q VLAN-tagged frame |\n\nWhen you configure Junos trunk ports (interface-mode trunk), the switch inserts an 802.1Q tag with EtherType 0x8100 before forwarding frames on trunk links. In your notes, record all four EtherType values.",
+          "hint": "In Junos, VLAN tagging behavior is controlled per-interface with 'interface-mode access' or 'interface-mode trunk' under the ethernet-switching stanza — the EtherType 0x8100 tag is added/removed automatically.",
+          "validation": {
+            "type": "manual_check",
+            "value": "EtherType values noted",
+            "description": "Student has documented the four EtherType values and can explain what 0x8100 indicates about 802.1Q tagging."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Observe broadcast forwarding and the MAC learning table.** On SW1, run:\n```\nshow ethernet-switching table count\n```\nThen have PC1 generate traffic and run:\n```\nshow ethernet-switching table\n```\nObserve the VLAN, MAC address, Type (Learn/Static), and interface columns. All entries should be in the default VLAN. Document the number of entries and note that every device on SW1, SW2, and SW3 is in the same broadcast domain — every ARP broadcast from any PC reaches every other device.",
+          "hint": "In Junos on EX switches, the default VLAN is named 'default' rather than VLAN 1. The behavior is identical — all untagged ports are in this single broadcast domain.",
+          "validation": {
+            "type": "manual_check",
+            "value": "MAC table entries documented",
+            "description": "Student ran 'show ethernet-switching table' on SW1, documented at least one learned entry, and confirmed all entries are in the default VLAN."
+          }
+        }
+      ]
+    },
+    "arista": {
+      "scenario": "You've just joined Pantheon Technologies as the network admin. Before you start segmenting the network with VLANs, your manager wants you to confirm you understand how frames actually move across the wire. Right now everything is on one flat network — understanding Ethernet frame structure and ARP will explain why VLAN segmentation matters so much.",
+      "objective": "Analyze Ethernet II frame structure, identify MAC address components, and observe how ARP and broadcast traffic behave on SW1 using Arista EOS show commands.",
+      "tasks": [
+        {
+          "id": "task-1",
+          "orderIndex": 1,
+          "instruction": "**Ethernet II frame structure.** Every frame on Pantheon's network follows the Ethernet II format. The fields in order are:\n\n- **Preamble** (7 bytes): clock synchronization — not visible in protocol analyzers\n- **SFD** (1 byte, 0xAB): Start Frame Delimiter\n- **Destination MAC** (6 bytes): where the frame is going\n- **Source MAC** (6 bytes): who sent it\n- **EtherType** (2 bytes): 0x0800=IPv4, 0x0806=ARP, 0x8100=802.1Q\n- **Payload** (46–1500 bytes): the IP packet or ARP message\n- **FCS** (4 bytes): CRC checksum, stripped by hardware\n\nIn your lab notes, draw a table with each field and its size.",
+          "hint": "The Preamble and FCS are handled by hardware and do not appear in Arista EOS show command output or packet captures.",
+          "validation": {
+            "type": "manual_check",
+            "value": "Frame fields documented",
+            "description": "Student has listed all 7 Ethernet II frame fields with correct byte sizes."
+          }
+        },
+        {
+          "id": "task-2",
+          "orderIndex": 2,
+          "instruction": "**MAC address format and OUI.** On Arista EOS, find SW1's MAC address with:\n```\nshow interfaces Ethernet1\n```\nLook for the `Hardware is` line which contains the MAC address. Arista uses standard colon-separated notation (e.g., `50:00:00:01:00:01`). Record it and identify the OUI (first 3 octets).",
+          "hint": "Arista vEOS in GNS3 uses MAC addresses starting with 50:00:00 — this is a locally-administered OUI used for virtual/emulated devices, not a real Arista OUI. In production, Arista MACs start with different OUIs depending on hardware platform.",
+          "validation": {
+            "type": "manual_check",
+            "value": "SW1 MAC recorded",
+            "description": "Student has recorded SW1's Ethernet1 MAC address and identified the OUI portion."
+          }
+        },
+        {
+          "id": "task-3",
+          "orderIndex": 3,
+          "instruction": "**ARP — mapping IPs to MACs.** Have PC1 ping its default gateway (192.168.10.1) to trigger ARP activity. Then on SW1, run:\n```\nshow arp\n```\nAlso check the MAC address table:\n```\nshow mac address-table\n```\nNote the difference: ARP is Layer 3 (IP-to-MAC mapping), and the MAC address table is Layer 2 (MAC-to-port mapping). SW1 uses the MAC table to decide which port to forward each frame out.",
+          "hint": "Arista EOS 'show arp' shows ARP entries for SVI (VLAN interface) addresses only. If no SVIs are configured, the ARP table will be empty — this is expected at this stage.",
+          "validation": {
+            "type": "manual_check",
+            "value": "ARP table observed",
+            "description": "Student ran both 'show arp' and 'show mac address-table' on SW1 and documented the output from each."
+          }
+        },
+        {
+          "id": "task-4",
+          "orderIndex": 4,
+          "instruction": "**EtherType field — identifying Layer 3 protocols.** The 2-byte EtherType field identifies the Layer 3 protocol in the payload:\n\n| EtherType | Protocol |\n|-----------|----------|\n| 0x0800    | IPv4     |\n| 0x0806    | ARP      |\n| 0x86DD    | IPv6     |\n| 0x8100    | 802.1Q VLAN-tagged frame |\n\nWhen you configure Arista trunk ports later, EOS adds an 802.1Q tag (EtherType 0x8100) to frames before forwarding them on trunk links. In your notes, record all four EtherType values.",
+          "hint": "Arista EOS uses standard 802.1Q tagging — the same as Cisco IOS. The `switchport trunk` commands you will use later are nearly identical between Arista and Cisco.",
+          "validation": {
+            "type": "manual_check",
+            "value": "EtherType values noted",
+            "description": "Student has documented the four EtherType values and can explain what 0x8100 indicates about 802.1Q tagging."
+          }
+        },
+        {
+          "id": "task-5",
+          "orderIndex": 5,
+          "instruction": "**Observe broadcast forwarding and the MAC address table.** On SW1, run:\n```\nshow mac address-table count\n```\nRecord the count. Have PC1 generate traffic (ping any IP), then run:\n```\nshow mac address-table\n```\nObserve the columns: VLAN, MAC Address, Type, and Ports. All entries should show VLAN 1 because no VLANs are configured. Document the number of entries and note that every device on SW1, SW2, and SW3 is in the same broadcast domain.",
+          "hint": "Arista EOS 'show mac address-table' output is nearly identical to Cisco IOS. If the table is empty after PC1 sends traffic, verify the ping ran from PC1's CLI, not the switch's management plane.",
+          "validation": {
+            "type": "manual_check",
+            "value": "MAC table entries documented",
+            "description": "Student ran 'show mac address-table' on SW1, documented at least one dynamic entry, and confirmed all entries are in VLAN 1."
+          }
+        }
+      ]
+    }
+  },
+  "achievementTriggers": []
+}
